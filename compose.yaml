@@ -1,0 +1,44 @@
+# Sobe o Nginx e o FastAPI do laboratório isolado.
+# As portas públicas apontam para o loopback. A API só participa da rede
+# interna e recebe as chaves pelo ambiente privado. O Nginx lê a PKI
+# publicada por meio de montagens somente leitura.
+
+name: cofre-ficha02
+services:
+  nginx:
+    image: nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+    depends_on:
+      - app
+    ports:
+      - "127.0.0.1:8443:443"                                   # HTTPS do laboratório.
+      - "127.0.0.1:8080:80"                                    # Distribuição HTTP da CRL.
+    volumes:
+      - ./servidor/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - type: bind
+        source: ${TLS_ESTADO:?defina TLS_ESTADO}/pki/servidor
+        target: /etc/nginx/pki
+        read_only: true
+        bind:
+          create_host_path: false                              # Evita criar uma PKI vazia.
+      - type: bind
+        source: ${TLS_ESTADO:?defina TLS_ESTADO}/pki/publico
+        target: /var/www/crl
+        read_only: true
+        bind:
+          create_host_path: false
+
+  app:
+    build:
+      context: .
+      dockerfile: servidor/Dockerfile
+    env_file:
+      - ${TLS_ESTADO:?defina TLS_ESTADO}/app.env
+    environment:
+      COFRE_DB: /dados/cofre.sqlite3
+    volumes:
+      - dados:/dados
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  dados:

@@ -1,0 +1,62 @@
+<!doctype html>
+<!--
+  Página do laboratório para cadastro, login, upload e download sintéticos.
+  Os controles nativos dão acesso às rotas do FastAPI pelo JavaScript local.
+  A área administrativa é entregue pelo Nginx após a validação mTLS.
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cofre de laboratório</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    section { border-top: 1px solid; padding-bottom: 1rem; }
+    label { display: block; margin-top: .75rem; }
+    input, button { font: inherit; padding: .35rem .5rem; max-width: 100%; }
+    button { margin: .75rem .4rem 0 0; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  </style>
+  <script src="/interface.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Cofre de laboratório</h1>
+    <p>Use apenas contas e arquivos sintéticos.</p>
+    <p><a href="/admin">Área administrativa com certificado</a></p>
+    <section>
+      <h2>Conta</h2>
+      <form id="cadastro" method="post" action="/cadastro">
+        <label for="novo-usuario">Usuário novo</label>
+        <input id="novo-usuario" name="usuario" autocomplete="username" minlength="3"
+               maxlength="40" pattern="[A-Za-z0-9_\-]+" required>
+        <label for="nova-senha">Senha nova</label>
+        <input id="nova-senha" name="senha" type="password" autocomplete="new-password"
+               minlength="12" maxlength="128" aria-describedby="limite-senha" required>
+        <p id="limite-senha">Use de 12 a 128 caracteres.</p>
+        <button>Cadastrar</button>
+        <p id="estado-cadastro" role="status"></p>
+      </form>
+      <form id="login" method="post" action="/login">
+        <label for="usuario">Usuário</label>
+        <input id="usuario" name="usuario" autocomplete="username" required>
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+        <button>Entrar</button>
+        <p id="estado-login" role="status"></p>
+      </form>
+    </section>
+    <section>
+      <h2>Arquivos cifrados</h2>
+      <form id="arquivos" method="post" action="/arquivos">
+        <label for="arquivo">Arquivo sintético de até 1 MiB</label>
+        <input id="arquivo" name="arquivo" type="file" required>
+        <button>Enviar</button>
+        <p id="estado-arquivos" role="status"></p>
+      </form>
+      <ul id="downloads" aria-label="Arquivos enviados nesta página"></ul>
+    </section>
+  </main>
+</body>
+</html>

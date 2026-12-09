@@ -1,0 +1,13 @@
+# Limita o contexto de build ao FastAPI, à página e ao manifesto do uv.
+# A PKI, os dados, os testes e arquivos locais ficam fora do contexto.
+
+**
+!app/
+!app/*.py
+!app/web/
+!app/web/*.html
+!app/web/*.js
+!servidor/
+!servidor/Dockerfile
+!pyproject.toml
+!uv.lock

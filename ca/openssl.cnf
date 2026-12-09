@@ -1,0 +1,78 @@
+# Define as políticas de emissão e revogação da PKI da Ficha 02.
+# A seção raiz assina a intermediária. A seção intermediaria assina folhas
+# com perfis distintos de uso e alimenta a lista de revogação publicada.
+
+[ ca ]
+default_ca = intermediaria
+
+# A raiz usa um índice próprio, inclusive para a CRL que cobre a intermediária.
+[ raiz ]
+dir = $ENV::PKI/raiz
+database = $dir/index.txt
+new_certs_dir = $dir/emitidos
+serial = $dir/serial
+crlnumber = $dir/crlnumber
+certificate = $dir/ca.cert.pem
+private_key = $dir/ca.key.pem
+default_md = sha256
+default_crl_days = 365
+policy = assunto
+unique_subject = no
+copy_extensions = none
+
+# A intermediária controla os seriais e as revogações dos certificados finais.
+[ intermediaria ]
+dir = $ENV::PKI/intermediaria
+database = $dir/index.txt
+new_certs_dir = $dir/emitidos
+serial = $dir/serial
+crlnumber = $dir/crlnumber
+certificate = $dir/ca.cert.pem
+private_key = $dir/ca.key.pem
+default_md = sha256
+default_crl_days = 1
+policy = assunto
+unique_subject = no
+copy_extensions = none
+
+# O emissor exige o CN e aplica as extensões do perfil selecionado.
+[ assunto ]
+commonName = supplied
+
+[ extensoes_raiz ]
+basicConstraints = critical, CA:true, pathlen:1
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+
+[ extensoes_intermediaria ]
+basicConstraints = critical, CA:true, pathlen:0
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+
+# O pedido e o certificado usam a mesma lista de nomes da ficha.
+[ pedido_servidor ]
+subjectAltName = @dominios_servidor
+
+[ dominios_servidor ]
+DNS.1 = cofre.juridico-lima.lab
+DNS.2 = api.juridico-lima.lab
+DNS.3 = admin.juridico-lima.lab
+
+[ extensoes_servidor ]
+basicConstraints = critical, CA:false
+keyUsage = critical, digitalSignature
+extendedKeyUsage = serverAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+subjectAltName = @dominios_servidor
+crlDistributionPoints = URI:http://crl.juridico-lima.lab:8080/intermediaria.crl
+
+# O perfil de cliente limita a finalidade do certificado à autenticação mTLS.
+[ extensoes_cliente ]
+basicConstraints = critical, CA:false
+keyUsage = critical, digitalSignature
+extendedKeyUsage = clientAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+crlDistributionPoints = URI:http://crl.juridico-lima.lab:8080/intermediaria.crl
