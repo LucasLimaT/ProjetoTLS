@@ -1,11 +1,15 @@
 # ProjetoTLS · Ficha 02
 
-Exemplo de estudo baseado no projeto de Servidor Web Seguro.
-O OpenSSL emite os certificados e as CRLs. O Nginx atende HTTPS e mTLS.
-O FastAPI, gerenciado com uv, autentica usuários e cifra arquivos no SQLite.
-Os cadernos mostram o fluxo, os comandos e o que observar em cada etapa.
+Este é meu projeto de Segurança de Sistemas para a Ficha 02. O objetivo
+é montar um cofre web seguro e entender o que acontece quando cada
+proteção falha.
 
-## Ficha
+Para a aplicação, escolhi FastAPI com uv. O OpenSSL gera os certificados
+e a lista de revogação. O Nginx recebe as conexões HTTPS e exige o
+certificado de cliente para acessar a área administrativa. O SQLite
+guarda os hashes das senhas e os arquivos cifrados.
+
+## Dados da ficha
 
 | Item | Valor |
 | --- | --- |
@@ -17,6 +21,8 @@ Os cadernos mostram o fluxo, os comandos e o que observar em cada etapa.
 | Grupos | X25519 e secp384r1 |
 | Suítes | `TLS_AES_128_GCM_SHA256` e `TLS_AES_256_GCM_SHA384` |
 | Argon2id | Cerca de 250 ms, até 128 MiB, 2 threads |
+
+## Como o servidor funciona
 
 ```mermaid
 flowchart LR
@@ -33,25 +39,31 @@ flowchart LR
     F --> D["SQLite · hashes e cifrados"]
 ```
 
-## Executar o exemplo
+## Como rodar
 
-Requisitos no Linux: Bash, GNU coreutils, OpenSSL 3 ou posterior, curl, uv com Python 3.12 a 3.14, Docker e Compose. Use somente contas e arquivos sintéticos.
+No Linux, o projeto usa Bash, GNU coreutils, OpenSSL 3 ou posterior,
+curl, uv com Python 3.12 a 3.14, Docker e Compose. Os testes usam contas
+e arquivos sintéticos.
 
-1. Abra o terminal na raiz do repositório. Defina o diretório privado que vai guardar o estado local e instale as dependências.
+1. Na raiz do projeto, configure a pasta local das chaves e instale
+   as dependências.
 
    ```bash
    export TLS_ESTADO="$HOME/.local/state/projetotls-ficha02"
    uv sync --locked
    ```
 
-2. Gere a cadeia e calibre o Argon2id no seu hardware. O OpenSSL solicita as senhas das chaves no terminal. Na calibração, a opção `--gravar` cria `app.env` com parâmetros e chaves aleatórias. O arquivo é privado e fica fora do Git.
+2. Gere os certificados e calibre o Argon2id na máquina que vai rodar
+   o cofre. O OpenSSL pede as senhas das chaves no terminal. O comando
+   com `--gravar` cria o `app.env` com os parâmetros e as chaves do
+   cofre, fora do Git.
 
    ```bash
    bash ca/pki.sh iniciar
    uv run --locked python -m app.calibrar --gravar
    ```
 
-3. Suba o servidor e execute as verificações de referência.
+3. Suba o servidor e rode os testes.
 
    ```bash
    docker compose up -d --build
@@ -60,13 +72,18 @@ Requisitos no Linux: Bash, GNU coreutils, OpenSSL 3 ou posterior, curl, uv com P
    uv run --locked python -m unittest discover -s tests -v
    ```
 
-4. Para abrir a página em `https://cofre.juridico-lima.lab:8443/`, adicione o mapeamento local e importe a raiz no perfil de teste do navegador. Para entrar em `/admin`, gere e importe também o certificado pessoal. Os cadernos 03 e 05 têm os passos e os testes por linha de comando.
+4. Configure os nomes locais e importe a raiz no perfil de teste do
+   navegador. Abra `https://cofre.juridico-lima.lab:8443/`. Para acessar
+   `/admin`, importe também o certificado de cliente.
+   [Certificados](caderno/03-certificados.md) · [Servidor](caderno/05-servidor.md)
 
-5. Pare a pilha com `docker compose down`. O volume do SQLite e o diretório privado ficam disponíveis para a próxima sessão. Antes de abrir outra sessão, exporte `TLS_ESTADO` com o mesmo caminho.
+5. Ao terminar, pare os contêineres com `docker compose down`. Na próxima
+   sessão, use o mesmo `TLS_ESTADO` para carregar os certificados e as
+   chaves do cofre. O SQLite fica no volume do Docker.
 
-## Por onde ler o código
+## Onde está cada parte do código
 
-| Fluxo | O que explicar na arguição |
+| Arquivo | O que ele faz |
 | --- | --- |
 | [Certificados e CRL](ca/pki.sh) | A raiz assina a intermediária. A intermediária emite as identidades HTTPS e mTLS e publica a lista de revogação. |
 | [TLS e administração](servidor/nginx.conf) | O Nginx negocia TLS 1.3 e checa o certificado de cliente antes de atender `/admin`. |
@@ -74,7 +91,7 @@ Requisitos no Linux: Bash, GNU coreutils, OpenSSL 3 ou posterior, curl, uv com P
 | [Sessão e cifragem](app/seguranca.py) | O HMAC detecta alterações no token. Cada upload usa uma DEK própria, protegida pela chave mestra. |
 | [SQLite](app/repositorio.py) | O banco concentra os hashes das senhas e os dois cifrados de cada arquivo. A busca de um arquivo exige também o dono. |
 
-## Caderno de estudo
+## Caderno do laboratório
 
 | Etapa | Assunto |
 | --- | --- |
@@ -87,10 +104,20 @@ Requisitos no Linux: Bash, GNU coreutils, OpenSSL 3 ou posterior, curl, uv com P
 | 7 | [Cookie e sessão HMAC](caderno/07-sessao.md) |
 | 8 | [Dados em repouso](caderno/08-dados.md) |
 
-O [modelo do caderno](caderno/00-modelo.md) traz os campos da entrega. As sete fichas de falha tratam de [certificado](caderno/falha-01-certificado.md), [restrições da intermediária](caderno/falha-02-intermediaria.md), [revogação](caderno/falha-03-revogacao.md), [TLS](caderno/falha-04-tls.md), [hashes](caderno/falha-05-hashes.md), [nonces](caderno/falha-06-nonce.md) e [cookies](caderno/falha-07-cookie.md). Use cada uma para formular a hipótese e registrar as verificações feitas na sua máquina.
+O caderno também reúne os sete roteiros de falha. Cada um ajuda a
+formular a hipótese e a registrar o que aconteceu durante o teste.
 
-Os [resultados de referência](caderno/verificacoes-adicionais.md) mostram o que foi observado ao rodar o exemplo e indicam como repetir os testes.
+- [Certificado expirado ou nome incorreto](caderno/falha-01-certificado.md)
+- [Restrições da intermediária](caderno/falha-02-intermediaria.md)
+- [Revogação do certificado de cliente](caderno/falha-03-revogacao.md)
+- [Versões antigas do TLS](caderno/falha-04-tls.md)
+- [Hashes de senha sem salt](caderno/falha-05-hashes.md)
+- [Reutilização de nonce](caderno/falha-06-nonce.md)
+- [Proteção do cookie de sessão](caderno/falha-07-cookie.md)
 
-Use o [roteiro do relatório e da arguição](RELATORIO-ROTEIRO.md) para juntar os resultados da dupla e revisar os itens do enunciado antes de entregar.
+Os resultados do ambiente de referência ficam registrados à parte.
+Para a entrega e a arguição, a dupla registra os comandos e as
+evidências da própria execução.
+[Resultados de referência](caderno/verificacoes-adicionais.md) · [Modelo do caderno](caderno/00-modelo.md) · [Relatório e arguição](RELATORIO-ROTEIRO.md)
 
 Enunciado fornecido pela disciplina em `Projeto_Servidor_Web_Seguro.pdf`.
