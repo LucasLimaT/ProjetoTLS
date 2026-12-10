@@ -1,8 +1,11 @@
 # Etapa 7 · Cookie de sessão e HMAC
 
-Depois do login, confiro o cookie que contém o token de sessão.
-O token leva o usuário e o prazo de validade. O FastAPI compara o
-HMAC-SHA-256 em tempo constante antes de confiar nesses dados.
+O login emitiu um cookie com o usuário e o prazo de validade da
+sessão. O FastAPI conferiu a assinatura HMAC-SHA-256 antes de
+usar os dados do token.
+
+**Hipótese.** O cookie deve levar os atributos de proteção. Uma
+assinatura alterada ou um token vencido deve resultar em HTTP 401.
 
 ```mermaid
 sequenceDiagram
@@ -24,17 +27,26 @@ vinculado ao host, com `Path=/` e sem atributo `Domain`. O servidor
 sempre verifica a expiração de 15 minutos, inclusive se outro cliente
 enviar um cookie expirado manualmente.
 
-No navegador, faço cadastro e login. Abro o armazenamento de cookies
-nas ferramentas de desenvolvimento para ver os atributos e a expiração.
-Oculto o valor do token ao registrar a tela.
+No navegador, foram feitos cadastro e login. Os atributos e a
+expiração foram conferidos no armazenamento de cookies. As
+saídas do caderno registram apenas os atributos públicos.
 
 ```bash
 uv run --locked python -m unittest discover -s tests -k sessao -v
 uv run --locked python -m unittest discover -s tests -k cookie -v
 ```
 
-**Minha hipótese.** Espero ver os atributos no cabeçalho. Se o token
-expirar ou a assinatura for alterada, o FastAPI deve responder 401.
+## Resultado
 
-**Registro.** Anoto os atributos públicos do cookie e os códigos que
-receber nos testes. [Modelo](00-modelo.md)
+O navegador mostrou o cookie `__Host-sessao` com `Secure`,
+`HttpOnly` e `SameSite=Strict`. O teste automatizado confirmou
+`Path=/`, o atributo de expiração e `Max-Age=900`.
+
+| Caso | Resposta |
+| --- | --- |
+| Sessão válida pelo HTTPS | HTTP 200 |
+| Cookie retido pelo cliente em HTTP | HTTP 401 |
+| Assinatura alterada | HTTP 401 |
+| Token vencido | HTTP 401 |
+
+[Resultado da suíte](verificacoes-adicionais.md)

@@ -1,7 +1,8 @@
 # Modelo de entrada do caderno
 
-Faço uma entrada para cada etapa ou falha. Antes do teste, anoto o que
-espero encontrar. Depois, registro os comandos e o que a dupla observou.
+Cada etapa ou falha fica em um arquivo. A hipótese vem antes dos
+comandos. O resultado registra o que aconteceu e inclui o reteste
+quando houve uma correção.
 
 | Campo | Registro da dupla |
 | --- | --- |
@@ -14,10 +15,11 @@ espero encontrar. Depois, registro os comandos e o que a dupla observou.
 | Conclusão e motivo | |
 | Correção e reteste, quando aplicáveis | |
 
-Anoto as versões das ferramentas que influenciam o resultado. Antes de
-salvar uma saída ou captura, oculto senhas, cookies de sessão, chaves
-e outros dados de autenticação.
+Registre as versões das ferramentas quando elas afetarem o resultado. Oculte
+senhas, cookies de sessão, chaves e outros valores de autenticação antes de
+copiar saídas ou fazer capturas.
 
-Na declaração de uso de IA, registro minhas dúvidas e os principais
-prompts. Também anoto o que conferi no PDF ou na documentação e as
-diferenças ou erros que encontrei ao executar no meu ambiente.
+Os resultados já publicados nestes cadernos vieram do ambiente de
+referência. Na entrega, a dupla preenche o registro com as evidências
+da própria execução e descreve no relatório as consultas de IA, os
+principais prompts e o que verificou no PDF ou na documentação.

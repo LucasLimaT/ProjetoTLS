@@ -1,13 +1,19 @@
 # Falha 4 · Protocolo antigo ou suíte fraca
 
-Testo versão, grupo e suíte separadamente para saber qual escolha
-levou à rejeição. A configuração do servidor segue o perfil da ficha.
+A checagem do servidor estável variou uma opção por vez. Assim foi
+possível identificar a recusa por versão, grupo ou suíte.
 
-**Minha hipótese.** Espero que o servidor recuse clientes limitados
-a TLS 1.0, 1.1 ou 1.2. No TLS 1.3, espero também a recusa de
-ChaCha20 e secp256r1, que estão fora desta ficha.
+**Hipótese.** Nenhum cliente restrito ao TLS 1.0, 1.1 ou 1.2 negocia
+com o perfil da ficha. A suíte ChaCha20 e o grupo secp256r1 também são
+recusados no TLS 1.3 deste laboratório.
 
-| O que o cliente oferece | Resultado previsto |
+```bash
+bash servidor/verificar.sh
+```
+
+## Resultado
+
+| O que o cliente ofereceu | Resultado observado |
 | --- | --- |
 | TLS 1.3, X25519, AES-128-GCM | Aceito |
 | TLS 1.3, secp384r1, AES-256-GCM | Aceito |
@@ -15,15 +21,9 @@ ChaCha20 e secp256r1, que estão fora desta ficha.
 | TLS 1.3 só com ChaCha20 | Alerta TLS |
 | TLS 1.3 só com secp256r1 | Alerta TLS |
 
-```bash
-bash servidor/verificar.sh
-```
+As versões antigas receberam um alerta de versão do protocolo.
+O `testssl.sh` listou TLS 1.3 e apenas as duas suítes da ficha.
+[Configuração verificada](05-servidor.md)
 
-**Correção e reteste.** Volto à configuração da ficha. Comparo a
-saída do `testssl.sh` com a tabela e uso o OpenSSL para conferir
-os grupos. Para registrar uma recusa, procuro um alerta TLS do
-servidor. Também verifico se o endereço e a porta estão acessíveis.
-[Configuração do servidor](05-servidor.md)
-
-**Registro.** Anoto versões, comandos, alertas e conexões aceitas.
-[Modelo](00-modelo.md)
+A comparação com um servidor que aceitasse protocolo antigo
+e a varredura depois da remoção desse perfil ficaram pendentes.

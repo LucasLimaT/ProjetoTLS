@@ -1,9 +1,8 @@
 # Falha 5 · Hash rápido e sem salt
 
-Comparo o custo de verificar uma senha sintética com MD5, SHA-256 e
-Argon2id. Um hash rápido permite muitas verificações em pouco tempo.
-O salt aleatório faz duas contas com senhas iguais terem hashes
-diferentes.
+Foram comparados MD5, SHA-256 e Argon2id verificando a mesma entrada
+sintética. Também foram feitos dois cadastros com a mesma senha
+para conferir o efeito do salt aleatório.
 
 ```mermaid
 flowchart LR
@@ -13,21 +12,26 @@ flowchart LR
     A --> D["Resultados distintos e custo por verificação"]
 ```
 
-**Minha hipótese.** Espero hashes diferentes para dois cadastros com
-a mesma senha. Também espero que o Argon2id custe mais tempo e
-memória por verificação que os hashes rápidos.
+**Hipótese.** Salt e custo são proteções independentes. Os sais impedem a
+comparação direta de hashes entre contas com senhas iguais. O custo de
+memória e tempo eleva o trabalho de verificar cada hipótese de senha.
 
-**Correção e reteste.** Uso o Argon2id calibrado e confiro os hashes
-de dois cadastros com a mesma senha sintética. [Calibração](06-login.md)
+O teste do cofre usou o Argon2id com salt aleatório. A comparação
+de custo abaixo usou duas iterações, 64 MiB e duas threads no
+Argon2id. [Calibração do login](06-login.md)
 
 ```bash
 uv run --locked python tests/comparar_hashes.py --iteracoes 2 --memoria 64
 ```
 
-No comando, uso o `t` e a memória em MiB que medi na minha máquina.
-O teste calcula os valores de referência em memória e repete a
-verificação de uma entrada sintética fixa. Uso as taxas para comparar
-o custo dos algoritmos nesse mesmo hardware.
+## Resultado
 
-**Registro.** Anoto os parâmetros PHC e as medianas. Se copiar os
-hashes, oculto o valor completo. [Modelo](00-modelo.md)
+| Algoritmo | Mediana por verificação | Verificações por segundo |
+| --- | ---: | ---: |
+| MD5 | 0,003208 ms | 311.683,66 |
+| SHA-256 | 0,003136 ms | 318.878,91 |
+| Argon2id | 345,74 ms | 2,89 |
+
+Os dois cadastros produziram hashes Argon2id distintos. A tabela
+mede o custo de repetir uma entrada fixa. O ensaio por dicionário
+pedido no enunciado ficou pendente.

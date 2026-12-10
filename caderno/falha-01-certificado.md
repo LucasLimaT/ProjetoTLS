@@ -1,12 +1,11 @@
 # Falha 1 · Certificado fora da validade ou do nome
 
-Começo pela cadeia válida e testo separadamente a data e o nome.
-Faço uma verificação local com outra data ou outro nome. Para
-conferir também pelo navegador, o script abre três serviços HTTPS
-vazios no loopback com uma CA descartável.
+A verificação começou com a cadeia válida. Depois foram testados
+o vencimento e o nome incorreto, um de cada vez. O teste pela rede
+usou três serviços HTTPS no loopback e uma CA descartável.
 
-**Minha hipótese.** Espero um erro de validade depois do vencimento
-e um erro de identidade quando o nome estiver fora dos SANs.
+**Hipótese.** Um instante posterior ao vencimento gera erro de validade.
+Um nome ausente dos SANs gera erro de identidade.
 
 ```mermaid
 flowchart LR
@@ -28,8 +27,8 @@ openssl verify "${confianca[@]}" -attime "$((fim_epoch + 1))" \
 openssl verify "${confianca[@]}" -verify_hostname cofre.juridico-lima.lab "$folha"
 ```
 
-Espero erro nos dois primeiros `verify`. Uso o último como controle,
-com a data atual e o nome correto.
+Os dois primeiros `verify` retornaram erros diferentes. A chamada
+com o nome correto e a data atual passou no controle.
 
 ## Verificação pela rede
 
@@ -37,22 +36,23 @@ com a data atual e o nome correto.
 uv run --locked python tests/certificados_negativos.py --navegador
 ```
 
-O script mostra três URLs com portas temporárias e o caminho da raiz
-descartável. Importo a raiz num perfil temporário do Firefox e
-abro as três URLs. Confiro se `cofre.juridico-lima.lab` aponta para
-`127.0.0.1`. [Configuração do nome local](05-servidor.md)
+O script apresentou três URLs em portas locais temporárias.
+As três foram abertas num perfil temporário do Firefox com a
+raiz descartável instalada. O nome `cofre.juridico-lima.lab`
+apontou para `127.0.0.1`. O curl usou OpenSSL.
+[Configuração do nome local](05-servidor.md)
 
-As mensagens do curl na referência vieram da versão com OpenSSL.
+## Resultado
 
-| Certificado apresentado | Controle no Firefox | Controle no terminal |
-| --- | --- | --- |
-| Válido para o nome | Página de controle | curl e `s_client` aceitam |
-| Expirado | Erro de validade | curl erro 60, OpenSSL erro 10 |
-| SAN diferente | Erro de nome de domínio | curl erro 60, OpenSSL erro 62 |
+| Certificado | curl | OpenSSL `s_client` | Firefox |
+| --- | --- | --- | --- |
+| Válido | Conexão aceita | `Verification: OK` | Página de controle |
+| Expirado | Erro 60 | Erro 10, `certificate has expired` | `SEC_ERROR_EXPIRED_CERTIFICATE` |
+| SAN incorreto | Erro 60 | Erro 62, `hostname mismatch` | `SSL_ERROR_BAD_CERT_DOMAIN` |
 
-Depois das três URLs, pressiono Enter. O script encerra os serviços
-e remove a PKI descartável. Descarto o perfil de teste. Na correção,
-confiro o prazo de validade e verifico de novo os três nomes da ficha.
+Depois das três verificações, o script encerrou os serviços e
+removeu a PKI descartável. A emissão válida foi conferida com os
+três nomes da ficha e a janela correta de validade.
 
-**Registro.** Anoto o erro de cada cliente e o resultado com o
-certificado válido. [Modelo](00-modelo.md)
+O controle com certificado válido passou nos três clientes. No
+terminal, o OpenSSL diferenciou o vencimento do erro no nome.

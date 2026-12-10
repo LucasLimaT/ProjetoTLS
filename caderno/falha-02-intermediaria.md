@@ -1,13 +1,11 @@
 # Falha 2 · Restrições da intermediária
 
-Quero saber até onde vai a autoridade da intermediária. Na Ficha 02,
-`pathLen:0` limita a profundidade da cadeia e o uso de chave é uma
-extensão crítica. Se uma restrição faltar, a cadeia pode autorizar
-mais operações que o previsto.
+A checagem começou pelo certificado da intermediária da Ficha 02.
+Foram conferidos o limite de profundidade da cadeia e os usos
+permitidos para sua chave.
 
-**Minha hipótese.** Espero que a cadeia da ficha passe na validação
-HTTPS. Ainda preciso ler as extensões para saber quais permissões
-foram dadas à intermediária.
+**Hipótese.** A validação de uma cadeia que termina em folha e a conferência
+das restrições de emissão respondem a perguntas diferentes.
 
 ```mermaid
 flowchart LR
@@ -19,8 +17,8 @@ flowchart LR
 A falta de `pathLen` retira o limite explícito de profundidade.
 `keyUsage` enumera as operações daquela chave. O comportamento concreto
 de um cliente depende do perfil que aplica, inclusive quando uma extensão
-esperada está ausente. Por isso, confiro as extensões diretamente.
-Um cliente pode aceitar uma cadeia curta que dê à intermediária
+esperada está ausente. O laboratório inspeciona as extensões, pois um
+verificador pode aceitar uma cadeia curta mesmo que ela dê à intermediária
 mais autoridade que o projeto pretendia.
 
 ```bash
@@ -30,9 +28,12 @@ openssl verify -x509_strict -CAfile "$TLS_ESTADO/pki/raiz.pem" \
   -untrusted "$TLS_ESTADO/pki/intermediaria.pem" "$TLS_ESTADO/pki/https.cert.pem"
 ```
 
-**Correção e reteste.** Uso o perfil `extensoes_intermediaria`,
-confiro os limites do certificado e valido a cadeia HTTPS da ficha.
-Anoto a versão do cliente e o que cada saída verificou.
+## Resultado
 
-**Registro.** Copio as extensões observadas e escrevo minha conclusão.
-[Modelo](00-modelo.md)
+O OpenSSL mostrou `CA:TRUE, pathlen:0`. As extensões críticas de
+uso de chave permitiam a assinatura de certificados e de CRLs.
+Com o perfil `extensoes_intermediaria`, a validação estrita da
+cadeia HTTPS retornou `OK`.
+
+A comparação entre clientes usando uma cadeia sem as restrições
+ficou pendente.

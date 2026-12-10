@@ -1,15 +1,14 @@
 # Falha 3 · Certificado de cliente revogado
 
-Uso dois certificados para comparar o acesso ao `/admin`. Revogo
-um certificado descartável e mantenho o do administrador como
-controle. Assim vejo se o servidor bloqueia só o cliente revogado.
+O teste usou dois certificados. Um descartável foi revogado
+e o do administrador ficou como controle do acesso a `/admin`.
 
-**Minha hipótese.** Espero que o descartável tenha acesso no início
-e seja recusado assim que o Nginx carregar a CRL com seu serial.
+**Hipótese.** O cliente descartável começa com acesso e perde a autorização
+depois que o Nginx carrega a CRL que contém seu serial.
 
-Gero o PKCS#12 de `descartavel` e rodo o `curl` com os dois
-certificados. Anoto os códigos iniciais. Para medir o tempo da
-revogação, marco o início e a primeira rejeição numa conexão nova.
+O PKCS#12 do descartável foi usado no curl antes e depois da
+revogação. O tempo foi contado do início da revogação até a
+primeira recusa em uma conexão nova.
 [Emissão](03-certificados.md) · [Teste com curl](05-servidor.md)
 
 ```bash
@@ -21,13 +20,19 @@ docker compose exec nginx nginx -t
 docker compose exec nginx nginx -s reload
 ```
 
-Repito o `curl` com o descartável e anoto a hora da primeira rejeição.
-Faço outra chamada com o administrador para confirmar que ele ainda
-tem acesso. O intervalo inclui a emissão da CRL, o recarregamento
-e o tempo entre as chamadas.
+## Resultado
 
-A revogação é permanente. Se o cliente precisar acessar novamente,
-emito um novo certificado com outro identificador.
+| Certificado | Antes da revogação | Após recarregar o Nginx |
+| --- | --- | --- |
+| Descartável, serial `1002` | HTTP 200 | HTTP 400 |
+| Administrador | HTTP 200 | HTTP 200 |
 
-**Registro.** Anoto o serial, os horários e as respostas do
-descartável e do administrador. [Modelo](00-modelo.md)
+A primeira recusa levou **2,05 s** nessa execução. O tempo inclui a
+publicação da CRL, o recarregamento e o intervalo entre as chamadas.
+Em outro teste, com o cliente e a CA em diretórios separados,
+o mesmo procedimento levou **1,71 s** até a rejeição.
+[Resultados das duas execuções](verificacoes-adicionais.md)
+
+A revogação tornou aquele certificado inutilizável para o acesso
+administrativo. Para devolver o acesso, é preciso emitir outro
+certificado com um identificador distinto.

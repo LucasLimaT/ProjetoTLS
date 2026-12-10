@@ -1,9 +1,8 @@
 # Falha 6 · Nonce reutilizado em AEAD
 
-Quero entender por que cada cifragem precisa de um nonce novo para
-a mesma chave. No AES-GCM, repetir o par chave e nonce faz a máscara
-do texto se repetir e pode comprometer a confidencialidade e a
-autenticação.
+O teste acompanhou os nonces usados para cifrar o conteúdo e
+proteger a DEK. No AES-GCM, repetir o par chave e nonce pode
+comprometer a confidencialidade e a autenticação.
 
 ```mermaid
 flowchart LR
@@ -13,22 +12,22 @@ flowchart LR
     N2["Novo nonce do envelope"] --> E
 ```
 
-**Minha hipótese.** Se as duas mensagens tiverem a mesma máscara, o XOR
-entre os cifrados cancela essa máscara e revela uma relação entre os
-textos. O efeito depende de repetir o par chave e nonce, inclusive
-quando a chave usada é a chave mestra.
+**Hipótese.** Reutilizar a máscara das duas mensagens faz o XOR entre os
+cifrados cancelar a máscara e revelar uma relação entre os textos. Fixar
+só o nonce com chaves diferentes não produz a mesma condição. O risco
+também vale para o uso repetido da chave mestra.
 
 ```text
 C₁ = P₁ ⊕ S     C₂ = P₂ ⊕ S
 C₁ ⊕ C₂ = P₁ ⊕ P₂, porque S ⊕ S = 0
 ```
 
-**Correção e reteste.** Uso uma DEK por upload e um nonce aleatório
-por cifragem em `app/seguranca.py`. Envio duas cópias do mesmo
-arquivo e confiro os quatro nonces, os cifrados e os envelopes.
-Também verifico a rejeição depois de alterar o conteúdo cifrado.
-O resultado demonstra o que ocorreu nos dois uploads testados.
-[Teste dos arquivos](08-dados.md)
+## Resultado
 
-**Registro.** Anoto o que cada nonce protege e guardo as saídas dos
-testes. [Modelo](00-modelo.md)
+Os dois uploads do mesmo arquivo usaram quatro nonces distintos,
+dois para o conteúdo e dois para as DEKs. A alteração de um byte
+no pacote fez o download retornar **HTTP 409**.
+[Teste de armazenamento](08-dados.md)
+
+A demonstração de XOR com reutilização real do par chave e nonce
+ficou pendente. A expressão acima descreve a hipótese dessa falha.

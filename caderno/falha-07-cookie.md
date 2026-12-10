@@ -1,8 +1,8 @@
 # Falha 7 · Cookie ou token desprotegido
 
-Quero conferir o que protege a sessão no navegador e no servidor.
-HTTPS e os atributos do cookie limitam a exposição. O HMAC protege
-o token que volta ao servidor a cada requisição autenticada.
+A sessão foi verificada pelo navegador e pela API. No navegador,
+foram conferidos os atributos do cookie. A API também foi testada
+com tokens alterados e vencidos.
 
 ```mermaid
 flowchart LR
@@ -12,22 +12,27 @@ flowchart LR
     E --> S["Usa a identidade autenticada"]
 ```
 
-**Minha hipótese.** Espero que `Secure` impeça o envio por HTTP e
-que `HttpOnly` impeça scripts da origem de ler o cookie. Se o
-token for alterado, a verificação do HMAC deve recusar a sessão.
+**Hipótese.** Sem `Secure`, o navegador pode enviar um cookie por HTTP.
+Sem `HttpOnly`, scripts da origem podem ler o cookie. Sem autenticação de
+mensagem, o servidor não tem como distinguir dados próprios de dados
+alterados pelo cliente.
 
-**Correção e reteste.** Confiro `Secure`, `HttpOnly` e
-`SameSite=Strict` no navegador ou nos cabeçalhos. Rodo os testes
-para ver a rejeição por assinatura alterada ou por token vencido.
-O teste `test_cookie_secure_nao_e_enviado_por_http` verifica que
-a sessão recebe 401 em HTTP porque o cliente retém o cookie.
-[Verificação da sessão](07-sessao.md)
+## Resultado
 
-Para observar a sessão segura no Wireshark, uso a interface de
+O Firefox mostrou `Secure`, `HttpOnly` e `SameSite=Strict`.
+No teste de HTTP, o cliente reteve o cookie e a API respondeu
+**401**. A assinatura alterada e o token vencido também retornaram
+**401**. [Verificação da sessão](07-sessao.md)
+
+A captura do cookie em claro e a comparação com um token sem HMAC
+ficaram pendentes. O Wireshark estava indisponível no ambiente de
+referência.
+
+## Roteiro de captura da sessão protegida
+
+Para observar a sessão normal no Wireshark, capture na interface de
 loopback (`lo` no Linux) com o filtro de captura `tcp port 8443`.
-Faço login com uma conta sintética e encerro a captura. Procuro
-o handshake e os registros protegidos com `tls && tcp.port == 8443`.
-No navegador, confiro os atributos do cookie com o valor oculto.
-
-**Registro.** Anoto os atributos do cookie e os códigos HTTP
-observados. [Modelo](00-modelo.md)
+Faça login no cofre com uma conta sintética e encerre a captura.
+Use o filtro de exibição `tls && tcp.port == 8443` para identificar
+o handshake e os registros protegidos. Confira os atributos do cookie
+no painel de armazenamento do navegador, com o valor oculto.

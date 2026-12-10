@@ -1,9 +1,11 @@
 # Etapa 4 · Revogação e CRL
 
-Uso a CRL para acompanhar quais certificados foram revogados pelo
-número de série. O OpenSSL assina a lista. O Nginx usa as listas da
-intermediária e da raiz para validar o cliente. A CRL pública da
-intermediária fica disponível por HTTP.
+Depois da emissão, o OpenSSL assinou a CRL da intermediária.
+O Nginx carregou as listas da intermediária e da raiz para validar
+os clientes. O endereço HTTP serviu a lista pública da intermediária.
+
+**Hipótese.** Depois de publicar a nova CRL e recarregar o Nginx,
+um certificado com serial revogado deve perder acesso a `/admin`.
 
 ```mermaid
 flowchart LR
@@ -13,13 +15,13 @@ flowchart LR
     N -->|"Recarregar"| V["Validação em novas conexões"]
 ```
 
-A CRL da intermediária vence em um dia. Renovo antes de `nextUpdate`
-e publico logo após revogar um certificado. Neste laboratório, a lista
-da raiz tem acesso restrito e vence em 365 dias.
-
-O tempo até a rejeição depende da publicação e do recarregamento do
-Nginx. Ele lê o PEM local. Com os tickets TLS desativados, as novas
-conexões usam a lista carregada.
+A CRL da intermediária vence em um dia. Renove antes do campo `nextUpdate`
+e publique imediatamente após revogar. A CRL da raiz, que tem acesso
+restrito, vence em 365 dias neste exemplo. A validade determina por quanto
+tempo uma lista pode ser aceita. O tempo de rejeição após uma revogação
+depende da publicação e do recarregamento. O Nginx lê o PEM local e não
+consulta a URL a cada conexão. As novas conexões usam o resultado do
+recarregamento e os tickets TLS estão desativados.
 
 ```bash
 openssl crl -in "$TLS_ESTADO/pki/intermediaria/lista.pem" \
@@ -29,12 +31,13 @@ docker compose exec nginx nginx -t
 docker compose exec nginx nginx -s reload
 ```
 
-Gero um certificado com o nome `descartavel` pela etapa 03 e confirmo
-que ele acessa `/admin`. Depois da revogação, confiro o serial na CRL
-e testo o acesso com os dois certificados.
-[Teste de revogação](falha-03-revogacao.md)
+## Resultado
 
-**Minha hipótese.** A CRL assinada e publicada por HTTP traz a mesma
-revogação que o Nginx aplica depois de recarregar.
+O OpenSSL verificou a assinatura da CRL obtida por HTTP. A lista
+examinada indicava emissão em **09/12/2026 às 14:26:49 UTC**
+e próxima atualização em **10/12/2026 às 14:26:49 UTC**, um intervalo
+de 24 horas. O serial `1002` apareceu entre os revogados.
 
-**Registro.** Anoto o emissor, o intervalo de atualização e as saídas. [Modelo](00-modelo.md)
+Ao validar o descartável com a CRL, o OpenSSL retornou o erro
+23, `certificate revoked`. No teste de `/admin`, o certificado perdeu
+o acesso após a atualização da lista. [Resultado da revogação](falha-03-revogacao.md)

@@ -1,9 +1,11 @@
 # Etapa 8 · Dados cifrados em repouso
 
-Nesta etapa acompanho o arquivo do upload até o download. Cada upload
-recebe uma chave de dados de 256 bits, chamada DEK. O AES-GCM cifra o
-arquivo e autentica seu contexto. A chave mestra cifra a DEK com
-AES-GCM e um nonce independente.
+O upload foi cifrado com AES-GCM usando uma DEK de 256 bits.
+A chave mestra protegeu essa DEK com outro nonce. O download
+verificou a integridade antes de entregar o arquivo.
+
+**Hipótese.** Duas cópias do mesmo arquivo devem usar nonces
+distintos. A alteração de um byte deve impedir o download.
 
 ```mermaid
 flowchart LR
@@ -19,8 +21,8 @@ flowchart LR
 
 O SQL busca o identificador do arquivo junto com o dono obtido da sessão.
 Os dados associados do AES-GCM também vinculam os cifrados a esse par.
-Dos 60 bytes da DEK cifrada, 12 são do nonce, 32 dos dados e 16 da tag.
-O conteúdo gravado tem 28 bytes a mais que o original. O aplicativo
+Dos 60 bytes da DEK cifrada, 12 são do nonce, 32 dos dados e 16 da
+tag. O conteúdo gravado tem 28 bytes a mais que o original. O aplicativo
 descriptografa e autentica o pacote inteiro antes de iniciar a resposta.
 Se o pacote for alterado, a API encerra a requisição com 409.
 
@@ -33,34 +35,38 @@ envia o corpo em blocos. [Documentação do proxy Nginx](https://nginx.org/en/do
 uv run --locked python -m unittest discover -s tests -k arquivo -v
 ```
 
-Uso um teste com SQLite temporário. Ele envia conteúdo sintético,
-confere o download e então altera um byte do cifrado para verificar
-a rejeição. Também posso testar o caso válido pela interface
-com um arquivo de até 1 MiB.
+O teste usa um SQLite temporário. Guarda o conteúdo sintético, confere o
+download, ajusta um byte do cifrado local e mede a resposta da aplicação.
+A interface permite conferir o caso válido com um arquivo de até 1 MiB.
 
-Com o Compose rodando, executo o teste pelo Nginx. Ele envia 768 KiB
-em dois modos HTTP, compara cada download com o original e checa
-se os quatro pedidos geraram avisos de gravação temporária.
+O teste de transferência rodou com o Compose em execução. O script
+enviou 768 KiB em dois modos HTTP, comparou cada download com o
+original e procurou avisos de gravação temporária nos quatro pedidos.
 
 ```bash
 uv run --locked python tests/proxy_arquivos.py
 ```
 
-Na entrega, registro onde ficam a chave mestra e o volume do banco.
-O teste cobre a cópia do volume de dados. A chave mestra precisa
-ficar fora do armazenamento que quero proteger.
+A confidencialidade em repouso depende de a chave mestra estar fora do
+armazenamento que se quer proteger. Registre essa separação na entrega.
+O teste protege o cenário em que apenas o volume de dados é copiado.
 
 Na configuração atual, a chave mestra vem do `app.env` e entra no
 ambiente declarado no Compose. A inspeção do contêiner confirmou a
 presença da variável nos metadados do Docker. Se o banco e esses
 metadados estiverem no mesmo disco, uma cópia integral pode conter
 tanto os dados cifrados quanto a chave. Para testar a perda desse disco,
-preciso de uma configuração em que a cópia contenha só os dados.
+use uma configuração em que o disco copiado contenha só os dados.
 [Segredos no Docker Compose](https://docs.docker.com/compose/how-tos/use-secrets/)
 
-**Minha hipótese.** Espero obter cifrados distintos ao enviar o mesmo
-arquivo duas vezes. Alterar um byte deve impedir o download. Se outra
-conta tentar acessar o arquivo, espero receber 404.
+## Resultado
 
-**Registro.** Anoto o tamanho do arquivo e o código HTTP de cada caso,
-incluindo o download válido. [Modelo](00-modelo.md)
+Os dois uploads do mesmo arquivo geraram **quatro nonces distintos**
+entre conteúdo e DEK. O download válido reproduziu o conteúdo
+original. Após alterar um byte no banco, o download retornou
+**HTTP 409**. Outra conta recebeu **HTTP 404**.
+
+O teste pelo Nginx usou **768 KiB por upload**, com tamanho fixo
+e em blocos. Os dois downloads coincidiram com os originais.
+Os avisos de gravação em arquivo temporário caíram de **3 para 0**
+depois do ajuste no proxy. [Comparação antes e depois](verificacoes-adicionais.md)

@@ -1,9 +1,24 @@
 # Verificações complementares da Ficha 02
 
-Uso estes resultados para comparar com os testes da dupla. As
-medições de referência foram obtidas em 9 de dezembro de 2026,
-em Linux com Intel Core i5-7200U. Para a entrega, registro no
-caderno as medições e capturas da execução da própria dupla.
+As medições de referência foram feitas em 9 de dezembro de 2026,
+em Linux com Intel Core i5-7200U e quatro CPUs lógicas. Cada
+etapa do caderno traz o resultado relacionado a ela. As
+evidências da dupla vêm da execução nas próprias máquinas.
+
+## Resultado dos testes automatizados
+
+A suíte do FastAPI terminou com **8 testes aprovados em 4,595 s**.
+
+| Caso | Resultado observado |
+| --- | --- |
+| Mesma senha em dois cadastros | Hashes Argon2id distintos |
+| Atributos do cookie | `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/` e expiração de 900 s |
+| Sessão tentada por HTTP | Cookie retido pelo cliente e HTTP 401 |
+| Assinatura alterada | HTTP 401 |
+| Token vencido | HTTP 401 |
+| Dados de cadastro inválidos | HTTP 422 sem expor a senha |
+| Acesso ao arquivo por outro usuário | HTTP 404 |
+| Cifrado adulterado | HTTP 409 sem entregar o arquivo |
 
 ## Falhas e retestes
 
@@ -17,9 +32,9 @@ caderno as medições e capturas da execução da própria dupla.
 | Nonce em AEAD | O teste observa quatro nonces distintos nos dois uploads e recusa a entrega após alteração do cifrado. A ficha explica a relação de XOR quando a combinação de chave e nonce se repete. [Reproduzir](falha-06-nonce.md) |
 | Sessão desprotegida | O teste confirma o envio do cookie por HTTPS, sua retenção por HTTP e a rejeição de tokens alterados ou expirados. A ficha inclui a inspeção opcional do tráfego TLS no Wireshark. [Reproduzir](falha-07-cookie.md) |
 
-Uso as linhas 2, 4, 5, 6 e 7 para conferir a política e as proteções.
-A observação no Wireshark ficou como roteiro porque a ferramenta
-estava indisponível no ambiente de referência.
+As falhas 2, 4, 5, 6 e 7 têm resultados da verificação das
+proteções. Os ensaios específicos que ficaram pendentes estão
+indicados nas respectivas páginas.
 
 ## Custo de verificação da entrada fixa
 
@@ -33,9 +48,9 @@ teve 20 verificações cronometradas, uma por lote.
 | SHA-256 | 0,003136 ms | 318.878,91 |
 | Argon2id | 345,74 ms | 2,89 |
 
-Para comparar o custo, uso as taxas calculadas a partir da mediana
-de cada operação sobre a entrada fixa. No cadastro do cofre,
-o salt é aleatório e o hash em formato PHC inclui os parâmetros.
+As taxas são equivalentes calculados a partir da mediana por operação.
+O caso de entrada fixa mede custo computacional. No cadastro real, o salt
+é aleatório e o resultado inclui os parâmetros no formato PHC.
 
 ## Login completo pelo HTTPS
 
@@ -47,9 +62,10 @@ o handshake TLS, a verificação da senha e a resposta HTTP.
 | Primeira medição com `t=2`, 64 MiB, `p=2` | 345,74 ms | 409,70 ms |
 | Após recalibrar para `t=1`, 64 MiB, `p=2` | 233,18 ms | 274,16 ms |
 
-Depois da recalibração, os tempos do login foram de 178,24 ms a
-894,94 ms. Comparo as medianas e anoto também a faixa para mostrar
-quanto o tempo variou. [Roteiro da calibração](06-login.md)
+Na execução depois da recalibração, os tempos do login foram de
+178,24 ms a 894,94 ms. Use a mediana para comparar as duas execuções e
+registre a faixa para mostrar a variação observada. O roteiro está na
+[etapa 06](06-login.md).
 
 ## Arquivos temporários do proxy
 
