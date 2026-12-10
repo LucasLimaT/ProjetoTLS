@@ -20,19 +20,6 @@ docker compose exec nginx nginx -t
 docker compose exec nginx nginx -s reload
 ```
 
-## Resultado
+## Registro de execução
 
-| Certificado | Antes da revogação | Após recarregar o Nginx |
-| --- | --- | --- |
-| Descartável, serial `1002` | HTTP 200 | HTTP 400 |
-| Administrador | HTTP 200 | HTTP 200 |
-
-A primeira recusa levou **2,05 s** nessa execução. O tempo inclui a
-publicação da CRL, o recarregamento e o intervalo entre as chamadas.
-Em outro teste, com o cliente e a CA em diretórios separados,
-o mesmo procedimento levou **1,71 s** até a rejeição.
-[Resultados das duas execuções](verificacoes-adicionais.md)
-
-A revogação tornou aquele certificado inutilizável para o acesso
-administrativo. Para devolver o acesso, é preciso emitir outro
-certificado com um identificador distinto.
+Pendente: falha ainda não executada no ambiente da equipe.

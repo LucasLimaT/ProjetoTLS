@@ -20,8 +20,8 @@ sequenceDiagram
     N->>N: Valida cadeia, uso e revogação
 ```
 
-O pedido foi criado no diretório do cliente. Na verificação com
-estados separados, só a CSR pública foi enviada à CA. Neste cofre,
+O pedido é criado no diretório do cliente, e só a CSR pública
+é enviada à CA. Neste cofre,
 os certificados emitidos com `clientAuth` servem aos administradores
 do laboratório e ao teste com um certificado descartável.
 
@@ -82,16 +82,15 @@ O arquivo `cadeia-https.pem` entrega primeiro o certificado HTTPS e depois
 a intermediária. A raiz é instalada como âncora de confiança no cliente.
 Os perfis das folhas habilitam `serverAuth` para HTTPS e `clientAuth` para mTLS.
 
-## Resultado
+## Registro de execução
 
-O OpenSSL retornou `OK` nos três nomes da ficha e na verificação
-do certificado de cliente para uso mTLS.
-
-| Certificado | Chave | Início da validade | Vencimento |
-| --- | --- | --- | --- |
-| Servidor | RSA 2048 | 09/12/2026 | 09/12/2027 |
-| Cliente | RSA 2048 | 09/12/2026 | 09/06/2027 |
-
-O PKCS#12 ficou protegido por senha no estado do cliente. A emissão
-com cliente e CA separados foi demonstrada com dois diretórios
-privados na mesma máquina Linux. [Registro da execução](verificacoes-adicionais.md)
+| Campo | Registro |
+| --- | --- |
+| Etapa | 3 · Certificados do servidor e do cliente (mTLS) |
+| Data, hora e fuso | 10/12/2026 16:05 (UTC-04) |
+| Autor e máquina | gitvinidev · Linux 7.0.0-44, Intel Core 5 120U, OpenSSL 3.0.13 |
+| Hipótese antes do teste | O certificado do servidor será RSA 2048, 1 ano, serverAuth e com os três SANs da ficha, passando no `openssl verify` para os três nomes; um nome fora dos SANs será rejeitado. O certificado do cliente admin será RSA 2048, 6 meses, clientAuth, e passará na verificação como cliente (e falhará como servidor). |
+| Comandos executados | `openssl x509 -in "$TLS_ESTADO/pki/https.cert.pem" -noout -subject -issuer -dates` · `... -text \| grep "Public-Key"` · `... -ext subjectAltName,extendedKeyUsage,basicConstraints` · laço `openssl verify -x509_strict -purpose sslserver -verify_hostname "$nome.juridico-lima.lab" -CAfile raiz.pem -untrusted intermediaria.pem https.cert.pem` para cofre, api e admin · o mesmo com `www.juridico-lima.lab` · `grep -c "BEGIN CERTIFICATE" cadeia-https.pem` · `openssl crl2pkcs7 -nocrl -certfile cadeia-https.pem \| openssl pkcs7 -print_certs -noout` · `bash ca/pki.sh pedido admin` · `bash ca/pki.sh emitir admin "$TLS_ESTADO/clientes/admin/cliente.csr.pem"` · `bash ca/pki.sh exportar admin "$TLS_ESTADO/pki/emitidos/admin.cert.pem" "$TLS_ESTADO/pki/servidor/confianca-clientes.pem"` · `openssl x509` (subject, dates, Public-Key, extendedKeyUsage) em `admin.cert.pem` · `openssl verify ... -purpose sslclient` e `-purpose sslserver` em `admin.cert.pem` · `ls -l "$TLS_ESTADO/clientes/admin/"` · `openssl pkcs12 -in cliente.p12 -noout -info` |
+| Saída sanitizada | Servidor: `subject=CN = cofre.juridico-lima.lab`, `issuer=CN = Intermediaria Juridico Lima Ficha 02`, `notBefore=Dec 10 19:38:27 2026 GMT`, `notAfter=Dec 10 19:38:27 2027 GMT`, `Public-Key: (2048 bit)`, `CA:FALSE` (critical), `TLS Web Server Authentication`, `DNS:cofre.juridico-lima.lab, DNS:api.juridico-lima.lab, DNS:admin.juridico-lima.lab`. Verify nos 3 nomes: `OK` ×3. `www.juridico-lima.lab`: `error 62 at 0 depth lookup: hostname mismatch`. Cadeia: 2 certificados (servidor → intermediária). Cliente: `CSR pública: .../clientes/admin/cliente.csr.pem`; emissão `Signature ok`, `certified until Jun 10 20:22:30 2027 GMT (182 days)`; `subject=CN = admin`, `Public-Key: (2048 bit)`, `TLS Web Client Authentication`; verify sslclient `OK`; verify sslserver `error 26 at 0 depth lookup: unsuitable certificate purpose`. Arquivos do cliente com `-rw-------`. PKCS#12: `MAC: sha256`, `PBES2, PBKDF2, AES-256-CBC`, 3 Certificate bags (admin, intermediária, raiz) e `Shrouded Keybag` (chave cifrada). |
+| Conclusão | Hipótese confirmada. A cadeia servidor → intermediária → raiz valida para os três SANs da ficha e rejeita nome fora deles. A chave do cliente foi gerada no diretório do cliente e só a CSR foi entregue à CA. O EKU separa os papéis: o certificado do admin vale como cliente e é recusado como servidor. O `.p12` protege chave e certificados com senha (senhas não registradas). |
+| Correção e reteste | Não se aplica. (Um `-ext` digitado sem valor gerou `Option -ext needs a value`; repetido com o valor correto.) |

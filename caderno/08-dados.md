@@ -39,9 +39,9 @@ O teste usa um SQLite temporário. Guarda o conteúdo sintético, confere o
 download, ajusta um byte do cifrado local e mede a resposta da aplicação.
 A interface permite conferir o caso válido com um arquivo de até 1 MiB.
 
-O teste de transferência rodou com o Compose em execução. O script
-enviou 768 KiB em dois modos HTTP, comparou cada download com o
-original e procurou avisos de gravação temporária nos quatro pedidos.
+O teste de transferência exige o Compose em execução. O script
+envia 768 KiB em dois modos HTTP, compara cada download com o
+original e procura avisos de gravação temporária nos quatro pedidos.
 
 ```bash
 uv run --locked python tests/proxy_arquivos.py
@@ -52,21 +52,22 @@ armazenamento que se quer proteger. Registre essa separação na entrega.
 O teste protege o cenário em que apenas o volume de dados é copiado.
 
 Na configuração atual, a chave mestra vem do `app.env` e entra no
-ambiente declarado no Compose. A inspeção do contêiner confirmou a
-presença da variável nos metadados do Docker. Se o banco e esses
+ambiente declarado no Compose, e por isso também aparece nos
+metadados do contêiner (`docker inspect`). Se o banco e esses
 metadados estiverem no mesmo disco, uma cópia integral pode conter
 tanto os dados cifrados quanto a chave. Para testar a perda desse disco,
 use uma configuração em que o disco copiado contenha só os dados.
 [Segredos no Docker Compose](https://docs.docker.com/compose/how-tos/use-secrets/)
 
-## Resultado
+## Registro de execução
 
-Os dois uploads do mesmo arquivo geraram **quatro nonces distintos**
-entre conteúdo e DEK. O download válido reproduziu o conteúdo
-original. Após alterar um byte no banco, o download retornou
-**HTTP 409**. Outra conta recebeu **HTTP 404**.
-
-O teste pelo Nginx usou **768 KiB por upload**, com tamanho fixo
-e em blocos. Os dois downloads coincidiram com os originais.
-Os avisos de gravação em arquivo temporário caíram de **3 para 0**
-depois do ajuste no proxy. [Comparação antes e depois](verificacoes-adicionais.md)
+| Campo | Registro |
+| --- | --- |
+| Etapa | 8 · Dados em repouso (DEK, AES-GCM, chave mestra) |
+| Data, hora e fuso | 10/12/2026 17:52 (UTC-04) |
+| Autor e máquina | gitvinidev · Intel Core 5 120U, Linux 7.0.0-44, pilha Compose da Ficha 02 |
+| Hipótese antes do teste | Cada upload gera uma DEK e nonces novos: dois uploads do mesmo arquivo terão cifrados e nonces diferentes. O banco guarda só bytes ilegíveis, com 28 bytes a mais que o original (nonce 12 + tag 16), e a DEK cifrada com 60 bytes. O download devolve o arquivo idêntico; alterar 1 byte do cifrado no banco faz o download falhar (409); outro usuário recebe 404. |
+| Comandos executados | login `usuario-ana` (`curl -c etapa8.cookies --json ... /login`) · arquivo sintético `original.txt` (55 bytes) · 2× `curl -b ... -H 'Content-Type: application/octet-stream' --data-binary @original.txt $URL/arquivos` · `docker compose exec app /cofre/.venv/bin/python -c "... SELECT id, conteudo, dek FROM arquivos ..."` (tamanhos, nonces, início do cifrado, busca por `SEGREDO`) · `curl ... -o baixado.txt $URL/arquivos/$ID1` + `cmp` · `docker compose exec app ... c[20] ^= 0x01; UPDATE arquivos ...` · download de `$ID1` e `$ID2` · login `usuario-bia` e download de `$ID2` · `grep -c '^COFRE_CHAVE=' app.env` · `git ls-files \| xargs grep -l "COFRE_CHAVE="` · `docker compose exec app ls -la /dados` · `uv run --locked python -m unittest discover -s tests -k arquivo -v` · remoção dos arquivos temporários |
+| Saída sanitizada | `ID1=86b948a34cdf4fb79ed10f0ee48e7fbd`, `ID2=1c16f49dc3d044bb9ecf8e3db69e065f`. Banco: ambos `conteudo 83 bytes \| dek 60 bytes`; nonces conteúdo `e181cb1490a9c3fca33ebc07` (ID1) e `c83ebbafed28b0ab09f187da` (ID2); nonces DEK `f5cca5cb6e23803e3b4d9f79` e `e49e86359bb79805c3451801`; início dos cifrados `7de92ed17b24dbde...` e `8f50a7ba8bbd4277...`; `texto SEGREDO visível no banco? False` nos dois. Download ID1: `HTTP 200`, `IDÊNTICO ao original`. Adulteração: `byte 20 antes: 0x21`, `depois: 0x20` → `{"detail":"O arquivo falhou na verificação de integridade."} HTTP 409`. ID2 (não alterado): conteúdo original, `HTTP 200`. `usuario-bia` em ID2: `{"detail":"Arquivo indisponível."} HTTP 404`. `COFRE_CHAVE`: 1 linha no `app.env` (valor não registrado); no repositório, só `app/calibrar.py`, que contém o código gerador `COFRE_CHAVE={secrets.token_hex(32)}`, não um valor. `/dados` com `drwx------ 10001 10001` contendo apenas `cofre.sqlite3`. Testes: `test_arquivo_cifrado_rejeita_adulteracao`, `test_outro_usuario_nao_acessa_arquivo` → `OK`. |
+| Conclusão | Hipótese confirmada. O mesmo arquivo enviado duas vezes gerou 4 nonces distintos e cifrados diferentes (DEK nova por upload). Em disco o conteúdo é ilegível e mede 55 + 28 = 83 bytes; a DEK cifrada mede 12 + 32 + 16 = 60 bytes. A alteração de 1 bit invalidou a tag GCM e nenhum byte foi entregue (409); os dados associados `dono/id` e a consulta por dono impediram o acesso da bia (404). A chave mestra fica no `app.env`, fora do Git e fora do volume `/dados`. Limitação: ela entra no contêiner como variável de ambiente, logo uma cópia do disco que contenha banco e metadados do Docker exporia ambos. |
+| Correção e reteste | Não se aplica. |

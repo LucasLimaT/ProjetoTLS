@@ -31,13 +31,17 @@ docker compose exec nginx nginx -t
 docker compose exec nginx nginx -s reload
 ```
 
-## Resultado
+## Registro de execução
 
-O OpenSSL verificou a assinatura da CRL obtida por HTTP. A lista
-examinada indicava emissão em **09/12/2026 às 14:26:49 UTC**
-e próxima atualização em **10/12/2026 às 14:26:49 UTC**, um intervalo
-de 24 horas. O serial `1002` apareceu entre os revogados.
+| Campo | Registro |
+| --- | --- |
+| Etapa | 4 · CRL e revogação |
+| Data, hora e fuso | 10/12/2026 16:46 (UTC-04) |
+| Autor e máquina | gitvinidev · Linux 7.0.0-44, Intel Core 5 120U, OpenSSL 3.0.13, Python 3.12.3 |
+| Hipótese antes do teste | Os certificados trazem a URL da CRL em CRL Distribution Points. A CRL da intermediária é assinada por ela, vale 24 h e é obtida por HTTP. O certificado descartável passa no `openssl verify -crl_check` antes da revogação; depois, seu serial aparece em `openssl crl -text` e a verificação falha com `certificate revoked`. |
+| Comandos executados | `openssl x509 -in https.cert.pem -noout -ext crlDistributionPoints` (e em `admin.cert.pem`) · `openssl crl -in "$TLS_ESTADO/pki/intermediaria/lista.pem" -noout -text` · (2º terminal) `python3 -m http.server 8080 --bind 127.0.0.1 --directory "$TLS_ESTADO/pki/publico"` · `curl -s -o /tmp/crl-baixada.crl -w "HTTP %{http_code}\n" http://127.0.0.1:8080/intermediaria.crl` · `openssl crl -inform DER -in /tmp/crl-baixada.crl -noout -CAfile intermediaria.pem -issuer -lastupdate -nextupdate` · `bash ca/pki.sh pedido descartavel` · `bash ca/pki.sh emitir descartavel ".../clientes/descartavel/cliente.csr.pem"` · `openssl x509 ... -serial` · `openssl verify -crl_check -CAfile raiz.pem -untrusted intermediaria.pem -CRLfile intermediaria/lista.pem descartavel.cert.pem` (antes) · `bash ca/pki.sh revogar descartavel` · `openssl crl ... -text` (depois) · mesmo `verify -crl_check` (depois, e no `admin.cert.pem`) · `curl -s http://127.0.0.1:8080/intermediaria.crl \| openssl crl -inform DER -noout -text \| grep -A3 "Revoked"` |
+| Saída sanitizada | CDP: `URI:http://crl.juridico-lima.lab:8080/intermediaria.crl` (servidor e admin). CRL inicial: `Issuer: CN = Intermediaria Juridico Lima Ficha 02`, `Last Update: Dec 10 19:38:46 2026 GMT`, `Next Update: Dec 11 19:38:46 2026 GMT`, `CRL Number: 4096`, `No Revoked Certificates`. HTTP: `HTTP 200`, `verify OK` (assinatura da CRL conferida com a intermediária); log do servidor: `"GET /intermediaria.crl HTTP/1.1" 200`. Descartável: `serial=1002`, válido até Jun 10 2027 (182 dias); verify antes: `OK`. Revogação: `Revoking Certificate 1002.` `Database updated`. CRL nova: `Last Update: Dec 10 20:52:11 2026 GMT`, `Next Update: Dec 11 20:52:11 2026 GMT`, `CRL Number: 4097`, `Serial Number: 1002`, `Revocation Date: Dec 10 20:52:05 2026 GMT`, `CRL Reason Code: Cessation Of Operation`. Verify depois: `error 23 at 0 depth lookup: certificate revoked`. Admin: `OK`. CRL baixada por HTTP após revogar já lista o serial 1002. |
+| Conclusão | Hipótese confirmada. A CRL é assinada pela intermediária, publicada por HTTP e referenciada nos certificados. Revogar o serial 1002 gerou nova lista (CRL Number 4096 → 4097) e a verificação passou de `OK` para `certificate revoked`, sem afetar o certificado do admin. A revogação (20:52:05) e a nova lista (20:52:11) saíram em 6 s; a rejeição no servidor depende ainda do recarregamento do Nginx (falha 3). |
+| Correção e reteste | Não se aplica. (Um `curl` digitado sem URL gerou `no URL specified`; repetido com a URL.) |
 
-Ao validar o descartável com a CRL, o OpenSSL retornou o erro
-23, `certificate revoked`. No teste de `/admin`, o certificado perdeu
-o acesso após a atualização da lista. [Resultado da revogação](falha-03-revogacao.md)
+**Intervalo de atualização (para o relatório).** A CRL da intermediária vale 24 h (`default_crl_days = 1`): um cliente que guardou uma lista antiga aceita um certificado revogado por no máximo um dia, e um certificado de administrador desligado ou com chave vazada perde validade rapidamente. O custo é regenerar a lista diariamente (`bash ca/pki.sh atualizar-crl`) e logo após cada revogação; se a lista expirar, o Nginx passa a recusar todos os clientes mTLS. A CRL da raiz vale 365 dias porque a raiz fica offline e só revogaria a intermediária, evento raro.

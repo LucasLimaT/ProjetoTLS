@@ -28,12 +28,31 @@ openssl verify -x509_strict -CAfile "$TLS_ESTADO/pki/raiz.pem" \
   -untrusted "$TLS_ESTADO/pki/intermediaria.pem" "$TLS_ESTADO/pki/https.cert.pem"
 ```
 
-## Resultado
+## Registro de execução
 
-O OpenSSL mostrou `CA:TRUE, pathlen:0`. As extensões críticas de
-uso de chave permitiam a assinatura de certificados e de CRLs.
-Com o perfil `extensoes_intermediaria`, a validação estrita da
-cadeia HTTPS retornou `OK`.
+| Campo | Registro |
+| --- | --- |
+| Falha | 2 · Intermediária sem pathLen e keyUsage |
+| Data, hora e fuso | 10/12/2026 18:16 (UTC-04) |
+| Autor e máquina | gitvinidev · Intel Core 5 120U, Linux 7.0.0-44, OpenSSL 3.0.13, curl, Python 3.12.3 (host) e 3.14.7 (contêiner), Firefox |
+| Hipótese antes do teste | Uma intermediária com só `CA:TRUE`, sem pathLen e sem keyUsage, assinada pela raiz, emitirá um certificado de servidor aceito por clientes tolerantes (curl, `openssl verify`/`s_client` padrão, Python 3.12, Firefox) e rejeitado por clientes estritos (`-x509_strict`, Python 3.14). Se ela criar uma sub-CA, o `pathlen:1` da raiz faz todos rejeitarem. Restaurando a cadeia correta, os estritos voltam a aceitar. |
+| Comandos executados (injeção) | `livre.cnf` com `basicConstraints = CA:TRUE` (sem pathlen, sem keyUsage) · `openssl genpkey ... rsa_keygen_bits:3072 -out falha2/livre.key` · `openssl req -new ... -subj "/CN=Intermediaria Livre Falha 2"` · `openssl ca -config ca/openssl.cnf -name raiz -batch -notext -days 30 -extfile falha2/livre.cnf -extensions ext ...` · `openssl x509 -req -in "$PKI/https.csr.pem" -CA falha2/livre.pem -CAkey falha2/livre.key -days 30 -sha256 -extfile ca/openssl.cnf -extensions extensoes_servidor -out falha2/servidor-livre.pem` · `cat servidor-livre.pem livre.pem > "$PKI/servidor/cadeia-https.pem"` · `nginx -s reload` |
+| Comandos executados (evidência) | `openssl x509 -noout -ext basicConstraints,keyUsage` (correta e livre) · `openssl verify` com e sem `-x509_strict` · `openssl s_client ... -verify_return_error -brief` com e sem `-x509_strict` · `curl --cacert raiz.pem` · script Python com `ssl.create_default_context(cadata=raiz)` no host (`uv run`) e no contêiner (`docker compose exec app`, alvo `nginx:443`, SNI `cofre.juridico-lima.lab`) · Firefox, visualizador de certificado · extra: livre assina uma sub-CA, sub-CA assina o servidor, `openssl verify` da cadeia de 4 níveis |
+| Saída sanitizada | Extensões — correta: `Basic Constraints: critical CA:TRUE, pathlen:0`, `Key Usage: critical Certificate Sign, CRL Sign`; livre: `Basic Constraints: CA:TRUE` (não crítica) e sem Key Usage. Resultado por cliente: |
 
-A comparação entre clientes usando uma cadeia sem as restrições
-ficou pendente.
+| Cliente | Resultado com a intermediária livre |
+| --- | --- |
+| `openssl verify` (padrão) | **Aceitou**: `servidor-livre.pem: OK` |
+| `openssl verify -x509_strict` | **Rejeitou**: `error 89 at 1 depth lookup: Basic Constraints of CA cert not marked critical` e `error 92 at 1 depth lookup: CA cert does not include key usage extension` |
+| `openssl s_client` (padrão) | **Aceitou**: `Verification: OK` |
+| `openssl s_client -x509_strict` | **Rejeitou**: `verify error:num=89:Basic Constraints of CA cert not marked critical` |
+| curl 8 (OpenSSL 3.0.13) | **Aceitou**: `HTTP 200` |
+| Python 3.12.3 (host), `VERIFY_X509_STRICT: False` | **Aceitou**: `TLSv1.3` |
+| Python 3.14.7 (contêiner), `VERIFY_X509_STRICT: True` | **Rejeitou**: `Basic Constraints of CA cert not marked critical` |
+| Firefox | **Aceitou**: abriu o site; visualizador mostra a cadeia `cofre.juridico-lima.lab` → `Intermediaria Livre Falha 2` → `Raiz Juridico Lima Ficha 02`, com "Restrições básicas: Autoridade certificadora: Sim" e sem uso de chave nem limite de caminho ([print](img/falha02-gitvinidev-firefox-livre.png), [extensões](img/falha02-gitvinidev-firefox-livre-extensoes.png)) |
+| Extra: raiz → livre → sub-CA → servidor | **Rejeitou** (padrão): `error 25 at 3 depth lookup: path length constraint exceeded` (o `pathlen:1` da raiz) |
+
+| Campo | Registro |
+| --- | --- |
+| Conclusão | Hipótese confirmada: clientes diferentes validam de formas diferentes. curl, OpenSSL padrão, Python 3.12 e Firefox aceitaram uma CA que a RFC 5280 considera malformada; `-x509_strict` e Python 3.14 (estrito por padrão desde 3.13) rejeitaram. O modo estrito apontou dois defeitos: keyUsage ausente (92) e basicConstraints não crítico (89), que o perfil `livre.cnf` também omitiu. A falta de pathLen na intermediária foi contida pelo `pathlen:1` da raiz (defesa em profundidade): a sub-CA criada pela livre foi recusada até pelo OpenSSL padrão. |
+| Correção e reteste | Correção: `cp falha2/cadeia-boa.pem "$PKI/servidor/cadeia-https.pem"` e `nginx -s reload`. Reteste: `s_client -x509_strict` → `Verification: OK`; Python 3.12 e Python 3.14 → `ACEITOU: TLSv1.3`; Firefox: "Verificado por Intermediaria Juridico Lima Ficha 02" ([print](img/falha02-gitvinidev-reteste.png)). |

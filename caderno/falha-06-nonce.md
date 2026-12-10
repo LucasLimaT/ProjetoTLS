@@ -22,12 +22,6 @@ C₁ = P₁ ⊕ S     C₂ = P₂ ⊕ S
 C₁ ⊕ C₂ = P₁ ⊕ P₂, porque S ⊕ S = 0
 ```
 
-## Resultado
+## Registro de execução
 
-Os dois uploads do mesmo arquivo usaram quatro nonces distintos,
-dois para o conteúdo e dois para as DEKs. A alteração de um byte
-no pacote fez o download retornar **HTTP 409**.
-[Teste de armazenamento](08-dados.md)
-
-A demonstração de XOR com reutilização real do par chave e nonce
-ficou pendente. A expressão acima descreve a hipótese dessa falha.
+Pendente: falha ainda não executada no ambiente da equipe.

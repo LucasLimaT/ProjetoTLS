@@ -25,34 +25,15 @@ git status --short
 git check-ignore exemplo.key exemplo.p12 .env
 ```
 
-## Resultado
+## Registro de execução
 
-O ambiente de referência rodou em Linux, com Intel Core i5-7200U e
-quatro CPUs lógicas. A conferência identificou OpenSSL 4.1.0,
-Docker Compose 5.8.0, uv 0.12.5 e Python 3.14.10.
-
-O `git check-ignore` listou `exemplo.key`, `exemplo.p12` e `.env`.
-A lista de arquivos versionados também foi conferida e não continha
-chaves privadas, PKCS#12, bancos locais ou imagens da VM.
-[Ambiente das medições](verificacoes-adicionais.md)
-
-## Opção em máquina virtual
-
-Use uma VM Linux com navegador para rodar o Docker e executar as
-verificações no mesmo sistema convidado. Copie o repositório para a VM,
-crie o `TLS_ESTADO` privado dentro dela e siga o [README](../README.md).
-Configure os nomes da ficha e importe a CA no navegador da VM. As portas
-do exemplo usam o loopback do convidado, e o navegador da VM acessa esses
-endereços diretamente.
-
-Ao concluir a construção e registrar a revisão estável no Git, faça um
-snapshot com a VM desligada. Use uma cópia isolada para cada experimento
-da dupla. Guarde o disco virtual e os snapshots em `.local/` ou fora
-do repositório, pois eles podem conter as chaves do laboratório.
-Registre vCPUs, memória da VM e CPU física ao medir o Argon2id.
-[Snapshots do libvirt](https://libvirt.org/formatsnapshot.html)
-
-O disco virtual ajuda a delimitar a prova de perda de armazenamento.
-Guardar a chave mestra no mesmo disco virtual que o banco permite que uma
-cópia desse disco inclua os dois. Descreva de onde o servidor obtém a chave
-e qual volume a dupla está tratando como o disco perdido.
+| Campo | Registro |
+| --- | --- |
+| Etapa | 1 · Ambiente e ficha |
+| Data, hora e fuso | 10/12/2026 15:06 (UTC-04) |
+| Autor e máquina | gitvinidev · Linux 7.0.0-44, Intel Core 5 120U, 12 CPUs lógicas, 15 GiB RAM |
+| Hipótese antes do teste | O `.gitignore` deve ignorar chaves, PKCS#12 e `.env`, e nenhum arquivo sensível deve estar versionado. |
+| Comandos executados | `date` · `ls` · `head -20 README.md` · `openssl version` · `docker compose version` · `lscpu \| grep "Nome do modelo"` · `git status --short` · `git check-ignore -v exemplo.key exemplo.p12 .env` · `git ls-files \| grep -Ei '\.(key\|pem\|p12\|pfx\|crt\|crl\|csr\|env\|sqlite3)$'` |
+| Saída sanitizada | OpenSSL 3.0.13 · Docker Compose v5.8.0 · Core 5 120U · README com a Ficha 02 (domínio cofre.juridico-lima.lab) · `git status`: só `M caderno/01-ambiente.md` (edição deste registro) · `.gitignore:238:*.key exemplo.key`, `.gitignore:240:*.p12 exemplo.p12`, `.gitignore:234:*.env .env` · busca em `git ls-files`: nenhum arquivo sensível |
+| Conclusão | Hipótese confirmada: as três regras casaram e o repositório não versiona chaves nem senhas. Ficha 02 conferida no README. |
+| Correção e reteste | Não se aplica. |

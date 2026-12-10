@@ -24,14 +24,6 @@ Argon2id. [Calibração do login](06-login.md)
 uv run --locked python tests/comparar_hashes.py --iteracoes 2 --memoria 64
 ```
 
-## Resultado
+## Registro de execução
 
-| Algoritmo | Mediana por verificação | Verificações por segundo |
-| --- | ---: | ---: |
-| MD5 | 0,003208 ms | 311.683,66 |
-| SHA-256 | 0,003136 ms | 318.878,91 |
-| Argon2id | 345,74 ms | 2,89 |
-
-Os dois cadastros produziram hashes Argon2id distintos. A tabela
-mede o custo de repetir uma entrada fixa. O ensaio por dicionário
-pedido no enunciado ficou pendente.
+Pendente: falha ainda não executada no ambiente da equipe.

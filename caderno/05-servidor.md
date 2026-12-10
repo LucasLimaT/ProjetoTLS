@@ -63,19 +63,16 @@ testssl.sh --add-ca "$TLS_ESTADO/pki/raiz.pem" --ip 127.0.0.1 \
   --protocols --cipher-per-proto https://cofre.juridico-lima.lab:8443
 ```
 
-## Resultado
+## Registro de execução
 
-O `testssl.sh` registrou apenas TLS 1.3 e as duas suítes da ficha.
-O OpenSSL confirmou os grupos em sondagens separadas.
-
-| Parâmetros oferecidos | Saída observada |
+| Campo | Registro |
 | --- | --- |
-| TLS 1.3, X25519, `TLS_AES_128_GCM_SHA256` | Conexão aceita |
-| TLS 1.3, secp384r1, `TLS_AES_256_GCM_SHA384` | Conexão aceita |
-| TLS 1.0, 1.1 ou 1.2 | Alerta de versão do protocolo |
-
-O HTTPS retornou `Strict-Transport-Security: max-age=31536000`.
-Sem certificado, `/admin` devolveu **403**. O cliente válido
-recebeu **200**. O Firefox acessou o cofre com a raiz privada
-instalada no perfil de teste.
-[Diretivas TLS do Nginx](https://nginx.org/en/docs/http/ngx_http_ssl_module.html)
+| Etapa | 5 · Servidor web (Nginx, TLS 1.3, HSTS, mTLS) |
+| Data, hora e fuso | 10/12/2026 17:16 (UTC-04) |
+| Autor e máquina | gitvinidev · Linux 7.0.0-44, Intel Core 5 120U, OpenSSL 3.0.13, Docker Compose v5.8.0, nginx 1.30.8 (contêiner), testssl.sh 3.3dev |
+| Hipótese antes do teste | O Nginx negocia apenas TLS 1.3, com X25519 ou secp384r1 e as suítes TLS_AES_128_GCM_SHA256 ou TLS_AES_256_GCM_SHA384; TLS 1.0, 1.1 e 1.2, o grupo secp256r1 e a suíte ChaCha20 são recusados. O HTTPS envia HSTS. `/admin` devolve 403 sem certificado de cliente e 200 com o certificado do admin. |
+| Comandos executados | `/etc/hosts` com os nomes da ficha → 127.0.0.1 · `docker compose up -d --build` · `docker compose ps` · `docker compose exec nginx nginx -t` · `openssl s_client -connect 127.0.0.1:8443 -servername cofre.juridico-lima.lab -CAfile raiz.pem -verify_hostname cofre.juridico-lima.lab -verify_return_error -brief` · o mesmo com `-tls1_2` · `testssl.sh --add-ca raiz.pem --ip 127.0.0.1 --protocols --cipher-per-proto https://cofre.juridico-lima.lab:8443` · `bash servidor/verificar.sh` · `curl -sI --cacert raiz.pem https://cofre.juridico-lima.lab:8443/ \| grep -i strict` · `curl ... -w "%{http_code}" .../admin` (sem certificado) · `curl -i --cacert raiz.pem --cert-type P12 --cert "cliente.p12:****" .../admin` (senha lida com `read -s`) |
+| Saída sanitizada | Contêineres `cofre-ficha02-app-1` e `cofre-ficha02-nginx-1` Up, portas `127.0.0.1:8443->443` e `127.0.0.1:8080->80`; `nginx -t`: `syntax is ok`, `test is successful`. s_client: `Protocol version: TLSv1.3`, `Ciphersuite: TLS_AES_256_GCM_SHA384`, `Peer certificate: CN = cofre.juridico-lima.lab`, `Signature type: RSA-PSS`, `Verification: OK`, `Verified peername: cofre.juridico-lima.lab`, `Server Temp Key: X25519, 253 bits`. `-tls1_2`: `tlsv1 alert protocol version ... SSL alert number 70`. testssl.sh: SSLv2, SSLv3, TLS 1, TLS 1.1, TLS 1.2 `not offered`; `TLS 1.3 offered (OK)`; suítes `x1302 TLS_AES_256_GCM_SHA384` e `x1301 TLS_AES_128_GCM_SHA256` apenas. verificar.sh: aceitos X25519+AES_128_GCM e secp384r1+AES_256_GCM; rejeitados TLS 1.0, 1.1, 1.2, secp256r1 e CHACHA20_POLY1305; `HSTS, /admin sem certificado e assinatura da CRL conferidos.` HSTS: `Strict-Transport-Security: max-age=31536000`. `/admin` sem certificado: `403`. Com o `.p12` do admin: `HTTP/1.1 200 OK`, `Área administrativa autorizada por mTLS.` |
+| Conclusão | Hipótese confirmada. O servidor só oferece o que a Ficha 02 permite (testssl.sh sem desvios): TLS 1.3, as duas suítes AES-GCM e os grupos X25519/secp384r1; qualquer outra versão, grupo ou suíte recebe alerta. HSTS está ativo e o `/admin` só responde com certificado de cliente válido pela cadeia e pela CRL. |
+| Navegador | Raiz importada em Autoridades e `cliente.p12` em Seus certificados no Firefox, sem desativar verificações. Página inicial com cadeado "Conexão segura" e `/admin` exibindo `Área administrativa autorizada por mTLS.` (17:25). Prints: [cadeado](img/05-gitvinidev-cadeado.png) · [/admin](img/05-gitvinidev-admin.png) · [/admin com cadeado](img/05-gitvinidev-admin-cadeado.png) |
+| Correção e reteste | O 1º `docker compose up` falhou com `required variable TLS_ESTADO is missing a value` (terminal novo, sem o `export`); após `export TLS_ESTADO=...` subiu normalmente. |

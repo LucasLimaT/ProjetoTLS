@@ -17,16 +17,9 @@ Sem `HttpOnly`, scripts da origem podem ler o cookie. Sem autenticação de
 mensagem, o servidor não tem como distinguir dados próprios de dados
 alterados pelo cliente.
 
-## Resultado
+## Registro de execução
 
-O Firefox mostrou `Secure`, `HttpOnly` e `SameSite=Strict`.
-No teste de HTTP, o cliente reteve o cookie e a API respondeu
-**401**. A assinatura alterada e o token vencido também retornaram
-**401**. [Verificação da sessão](07-sessao.md)
-
-A captura do cookie em claro e a comparação com um token sem HMAC
-ficaram pendentes. O Wireshark estava indisponível no ambiente de
-referência.
+Pendente: falha ainda não executada no ambiente da equipe.
 
 ## Roteiro de captura da sessão protegida
 

@@ -51,7 +51,7 @@ Requisitos no Linux: Bash, GNU coreutils, OpenSSL 3 ou posterior, curl, uv com P
    uv run --locked python -m app.calibrar --gravar
    ```
 
-3. Suba o servidor e execute as verificações de referência.
+3. Suba o servidor e execute as verificações.
 
    ```bash
    docker compose up -d --build
@@ -76,21 +76,33 @@ Requisitos no Linux: Bash, GNU coreutils, OpenSSL 3 ou posterior, curl, uv com P
 
 ## Caderno de estudo
 
-| Etapa | Assunto |
-| --- | --- |
-| 1 | [Ambiente e ficha](caderno/01-ambiente.md) |
-| 2 | [Raiz e CA intermediária](caderno/02-ca.md) |
-| 3 | [Certificados e PKCS#12](caderno/03-certificados.md) |
-| 4 | [CRL e revogação](caderno/04-crl.md) |
-| 5 | [Nginx, TLS e navegador](caderno/05-servidor.md) |
-| 6 | [Login e calibração Argon2id](caderno/06-login.md) |
-| 7 | [Cookie e sessão HMAC](caderno/07-sessao.md) |
-| 8 | [Dados em repouso](caderno/08-dados.md) |
+Cada arquivo segue o [modelo do caderno](caderno/00-modelo.md): explicação, hipótese, comandos e uma seção **Registro de execução** com as evidências obtidas no ambiente da equipe. As capturas de tela ficam em [`caderno/img/`](caderno/img).
 
-O [modelo do caderno](caderno/00-modelo.md) traz os campos da entrega. As sete fichas de falha tratam de [certificado](caderno/falha-01-certificado.md), [restrições da intermediária](caderno/falha-02-intermediaria.md), [revogação](caderno/falha-03-revogacao.md), [TLS](caderno/falha-04-tls.md), [hashes](caderno/falha-05-hashes.md), [nonces](caderno/falha-06-nonce.md) e [cookies](caderno/falha-07-cookie.md). Use cada uma para formular a hipótese e registrar as verificações feitas na sua máquina.
+### Parte 1 · Construção
 
-Os [resultados de referência](caderno/verificacoes-adicionais.md) mostram o que foi observado ao rodar o exemplo e indicam como repetir os testes.
+| Etapa | Assunto | Situação |
+| --- | --- | --- |
+| 1 | [Ambiente e ficha](caderno/01-ambiente.md) | Executada |
+| 2 | [Raiz e CA intermediária](caderno/02-ca.md) | Executada |
+| 3 | [Certificados e PKCS#12](caderno/03-certificados.md) | Executada |
+| 4 | [CRL e revogação](caderno/04-crl.md) | Executada |
+| 5 | [Nginx, TLS e navegador](caderno/05-servidor.md) | Executada |
+| 6 | [Login e calibração Argon2id](caderno/06-login.md) | Executada · t=7, m=96 MiB, p=2, login em 252,65 ms |
+| 7 | [Cookie e sessão HMAC](caderno/07-sessao.md) | Executada |
+| 8 | [Dados em repouso](caderno/08-dados.md) | Executada |
 
-Use o [roteiro do relatório e da arguição](RELATORIO-ROTEIRO.md) para juntar os resultados da dupla e revisar os itens do enunciado antes de entregar.
+### Parte 2 · Falhas controladas
+
+| Falha | Assunto | Situação |
+| --- | --- | --- |
+| 1 | [Certificado expirado ou SAN errado](caderno/falha-01-certificado.md) | Executada, corrigida e retestada |
+| 2 | [Intermediária sem pathLen e keyUsage](caderno/falha-02-intermediaria.md) | Executada, corrigida e retestada |
+| 3 | [Certificado de cliente revogado](caderno/falha-03-revogacao.md) | Pendente |
+| 4 | [Versões antigas de TLS ou suítes fracas](caderno/falha-04-tls.md) | Pendente |
+| 5 | [Hashes MD5 ou SHA-256 sem sal](caderno/falha-05-hashes.md) | Pendente |
+| 6 | [Nonce reutilizado no AEAD](caderno/falha-06-nonce.md) | Pendente |
+| 7 | [Cookie ou token desprotegido](caderno/falha-07-cookie.md) | Pendente |
+
+O [roteiro do relatório e da arguição](RELATORIO-ROTEIRO.md) reúne os itens do enunciado a conferir antes da entrega.
 
 Enunciado fornecido pela disciplina em `Projeto_Servidor_Web_Seguro.pdf`.

@@ -4,7 +4,7 @@ Cada etapa ou falha fica em um arquivo. A hipótese vem antes dos
 comandos. O resultado registra o que aconteceu e inclui o reteste
 quando houve uma correção.
 
-| Campo | Registro da dupla |
+| Campo | Registro |
 | --- | --- |
 | Etapa ou falha | |
 | Data, hora e fuso | |
@@ -19,7 +19,7 @@ Registre as versões das ferramentas quando elas afetarem o resultado. Oculte
 senhas, cookies de sessão, chaves e outros valores de autenticação antes de
 copiar saídas ou fazer capturas.
 
-Os resultados já publicados nestes cadernos vieram do ambiente de
-referência. Na entrega, a dupla preenche o registro com as evidências
-da própria execução e descreve no relatório as consultas de IA, os
-principais prompts e o que verificou no PDF ou na documentação.
+Cada arquivo traz uma seção **Registro de execução** com as evidências
+obtidas no ambiente da equipe. As capturas de tela ficam em `img/`,
+com o nome da etapa ou falha. O uso de IA, os principais prompts e a
+análise crítica ficam no relatório.

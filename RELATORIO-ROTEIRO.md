@@ -73,22 +73,16 @@ Complete uma entrada por falha. Em cada entrada, registre o resultado
 antes da mudança, a observação durante o experimento autorizado,
 a correção aplicada e o reteste da configuração estável.
 
-| Falha | Evidência que o enunciado pede | O que foi verificado na referência |
+| Falha | Evidência que o enunciado pede | Situação no caderno |
 | --- | --- | --- |
-| 1. Certificado expirado ou SAN incorreto | Rejeição dos dois certificados em curl, navegador e `s_client` | Controles de aceitação e rejeição HTTPS nos três clientes |
-| 2. Intermediária sem as restrições | Comparação entre clientes usando uma cadeia emitida pela intermediária de teste | Inspeção das extensões da intermediária da ficha e validação da cadeia com OpenSSL |
-| 3. Cliente revogado | Acesso antes da revogação, rejeição depois e tempo transcorrido | Revogação real de certificado descartável que tinha acesso ao `/admin`, com administrador válido como controle |
-| 4. TLS antigo ou suíte fraca | Comparar resultados do `testssl.sh` antes e depois de introduzir a falha e após corrigir | Varredura e sondagens de rejeição do perfil TLS 1.3 |
-| 5. Hash sem salt | Comparar tentativas por segundo mediante dicionário sintético | Custo por verificação de uma entrada fixa e verificação do uso de salt |
-| 6. Nonce repetido | Relação entre XOR dos textos e dos cifrados sob reutilização | Explicação da relação, teste dos nonces do armazenamento e rejeição por integridade |
-| 7. Cookie ou token desprotegido | Visibilidade em captura controlada e aceitação ou rejeição de token alterado | Retenção do cookie `Secure` em HTTP, inspeção no navegador e rejeição de token inválido |
+| 1. Certificado expirado ou SAN incorreto | Rejeição dos dois certificados em curl, navegador e `s_client` | Executada: curl, `s_client` e Firefox com mensagens distintas; reteste OK |
+| 2. Intermediária sem as restrições | Comparação entre clientes usando uma cadeia emitida pela intermediária de teste | Executada: aceita por curl, OpenSSL padrão, Python 3.12 e Firefox; rejeitada por `-x509_strict` e Python 3.14; reteste OK |
+| 3. Cliente revogado | Acesso antes da revogação, rejeição depois e tempo transcorrido | Pendente |
+| 4. TLS antigo ou suíte fraca | Comparar resultados do `testssl.sh` antes e depois de introduzir a falha e após corrigir | Pendente |
+| 5. Hash sem salt | Comparar tentativas por segundo mediante dicionário sintético | Pendente |
+| 6. Nonce repetido | Relação entre XOR dos textos e dos cifrados sob reutilização | Pendente |
+| 7. Cookie ou token desprotegido | Visibilidade em captura controlada e aceitação ou rejeição de token alterado | Pendente |
 
-A comparação entre clientes da falha 2, o perfil inseguro da falha 4,
-o ensaio por dicionário da falha 5, a reutilização efetiva da falha 6
-e a captura do cookie desprotegido e o token sem HMAC da falha 7
-continuam pendentes na leitura literal do enunciado. Confirme com o
-professor quais verificações defensivas a disciplina aceita para esses itens.
-[Resultados da referência](caderno/verificacoes-adicionais.md)
 
 ## 4. Ensaio individual para a arguição
 
