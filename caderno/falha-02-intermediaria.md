@@ -1,11 +1,13 @@
 # Falha 2 · Restrições da intermediária
 
-Uma intermediária é uma autoridade delegada. A Ficha 02 usa
-`pathLen:0` e usos críticos de chave para delimitar a delegação.
-A ausência de uma restrição pode ampliar o que a cadeia autoriza.
+Quero saber até onde vai a autoridade da intermediária. Na Ficha 02,
+`pathLen:0` limita a profundidade da cadeia e o uso de chave é uma
+extensão crítica. Se uma restrição faltar, a cadeia pode autorizar
+mais operações que o previsto.
 
-**Hipótese.** A validação de uma cadeia que termina em folha e a conferência
-das restrições de emissão respondem a perguntas diferentes.
+**Minha hipótese.** Espero que a cadeia da ficha passe na validação
+HTTPS. Ainda preciso ler as extensões para saber quais permissões
+foram dadas à intermediária.
 
 ```mermaid
 flowchart LR
@@ -17,8 +19,8 @@ flowchart LR
 A falta de `pathLen` retira o limite explícito de profundidade.
 `keyUsage` enumera as operações daquela chave. O comportamento concreto
 de um cliente depende do perfil que aplica, inclusive quando uma extensão
-esperada está ausente. O laboratório inspeciona as extensões, pois um
-verificador pode aceitar uma cadeia curta mesmo que ela dê à intermediária
+esperada está ausente. Por isso, confiro as extensões diretamente.
+Um cliente pode aceitar uma cadeia curta que dê à intermediária
 mais autoridade que o projeto pretendia.
 
 ```bash
@@ -28,8 +30,9 @@ openssl verify -x509_strict -CAfile "$TLS_ESTADO/pki/raiz.pem" \
   -untrusted "$TLS_ESTADO/pki/intermediaria.pem" "$TLS_ESTADO/pki/https.cert.pem"
 ```
 
-**Correção e reteste.** Use o perfil `extensoes_intermediaria` do exemplo,
-confira os limites e valide a cadeia HTTPS de referência. Registre as
-versões dos clientes e quais critérios cada saída realmente avaliou.
+**Correção e reteste.** Uso o perfil `extensoes_intermediaria`,
+confiro os limites do certificado e valido a cadeia HTTPS da ficha.
+Anoto a versão do cliente e o que cada saída verificou.
 
-**Registro.** Copie as extensões observadas e a conclusão no [modelo](00-modelo.md).
+**Registro.** Copio as extensões observadas e escrevo minha conclusão.
+[Modelo](00-modelo.md)

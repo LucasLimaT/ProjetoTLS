@@ -1,8 +1,9 @@
 # Etapa 4 · Revogação e CRL
 
-A CRL reúne os números de série que o emissor revogou. O OpenSSL assina
-a lista e o Nginx carrega as listas da intermediária e da raiz para validar
-a cadeia do cliente. O endpoint HTTP entrega a CRL pública da intermediária.
+Uso a CRL para acompanhar quais certificados foram revogados pelo
+número de série. O OpenSSL assina a lista. O Nginx usa as listas da
+intermediária e da raiz para validar o cliente. A CRL pública da
+intermediária fica disponível por HTTP.
 
 ```mermaid
 flowchart LR
@@ -12,13 +13,13 @@ flowchart LR
     N -->|"Recarregar"| V["Validação em novas conexões"]
 ```
 
-A CRL da intermediária vence em um dia. Renove antes do campo `nextUpdate`
-e publique imediatamente após revogar. A CRL da raiz, que tem acesso
-restrito, vence em 365 dias neste exemplo. A validade determina por quanto
-tempo uma lista pode ser aceita. O tempo de rejeição após uma revogação
-depende da publicação e do recarregamento. O Nginx lê o PEM local e não
-consulta a URL a cada conexão. As novas conexões usam o resultado do
-recarregamento e os tickets TLS estão desativados.
+A CRL da intermediária vence em um dia. Renovo antes de `nextUpdate`
+e publico logo após revogar um certificado. Neste laboratório, a lista
+da raiz tem acesso restrito e vence em 365 dias.
+
+O tempo até a rejeição depende da publicação e do recarregamento do
+Nginx. Ele lê o PEM local. Com os tickets TLS desativados, as novas
+conexões usam a lista carregada.
 
 ```bash
 openssl crl -in "$TLS_ESTADO/pki/intermediaria/lista.pem" \
@@ -28,12 +29,12 @@ docker compose exec nginx nginx -t
 docker compose exec nginx nginx -s reload
 ```
 
-Gere um certificado descartável seguindo a etapa 03, com o nome
-`descartavel`. Confirme acesso ao `/admin` antes da revogação. A
-[ficha de falha 03](falha-03-revogacao.md) mostra como conferir o serial,
-a rejeição e a continuidade do acesso por outro certificado.
+Gero um certificado com o nome `descartavel` pela etapa 03 e confirmo
+que ele acessa `/admin`. Depois da revogação, confiro o serial na CRL
+e testo o acesso com os dois certificados.
+[Teste de revogação](falha-03-revogacao.md)
 
-**Hipótese sugerida.** A CRL assinada publicada por HTTP coincide com a
-revogação usada no Nginx após recarregar.
+**Minha hipótese.** A CRL assinada e publicada por HTTP traz a mesma
+revogação que o Nginx aplica depois de recarregar.
 
-**Registro.** Anote o emissor, o intervalo e as saídas usando o [modelo](00-modelo.md).
+**Registro.** Anoto o emissor, o intervalo de atualização e as saídas. [Modelo](00-modelo.md)

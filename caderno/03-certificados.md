@@ -1,8 +1,8 @@
 # Etapa 3 · Identidade do servidor e do cliente
 
-O HTTPS autentica o nome do servidor por meio dos SANs. O mTLS acrescenta
-a autenticação do cliente pelo certificado pessoal. Cada parte prova a
-posse da própria chave privada durante o TLS.
+Nesta etapa confiro as duas identidades. No HTTPS, verifico o nome do
+servidor pelos SANs. No mTLS, o servidor também verifica o certificado
+de cliente. Cada lado prova que tem a própria chave privada durante o TLS.
 
 ```mermaid
 sequenceDiagram
@@ -17,11 +17,11 @@ sequenceDiagram
     N->>N: Valida cadeia, uso e revogação
 ```
 
-Na máquina do cliente, crie o pedido. Se trabalhar em máquinas separadas,
-envie ao emissor só o arquivo indicado pela saída do comando. O emissor
-confere a identidade da pessoa antes de assinar o pedido. Neste cofre todos
-os certificados emitidos com `clientAuth` são destinados aos administradores
-do laboratório ou ao teste descartável.
+Faço o pedido na máquina do cliente. Quando uso máquinas separadas,
+envio à CA só a CSR pública indicada na saída do comando. No emissor,
+confiro a identidade da pessoa antes de assinar o pedido. Neste cofre,
+os certificados com `clientAuth` são para os administradores do
+laboratório ou para o teste descartável.
 
 ```bash
 bash ca/pki.sh pedido admin
@@ -30,32 +30,30 @@ bash ca/pki.sh exportar admin "$TLS_ESTADO/pki/emitidos/admin.cert.pem" \
   "$TLS_ESTADO/pki/servidor/confianca-clientes.pem"
 ```
 
-Os dois últimos caminhos mostram o caso de uma máquina só. Com máquinas
-separadas, leve de volta o certificado público e a cadeia pública. O
-`cliente.p12` inclui a chave do usuário, o certificado e a cadeia
-intermediária. Guarde-o no cliente com sua senha de exportação.
+Os comandos acima usam os caminhos de uma única máquina. Com máquinas
+separadas, levo de volta o material público. Guardo no cliente o
+`cliente.p12` protegido com senha, pois ele inclui a chave privada,
+o certificado e a cadeia intermediária.
 
 ### Cliente e CA em máquinas separadas
 
-Em cada máquina, defina `TLS_ESTADO` com o diretório privado daquela
-máquina e execute os comandos a partir da raiz do repositório.
+Defino `TLS_ESTADO` com o diretório privado de cada máquina e rodo
+os comandos na raiz do repositório.
 
-1. No cliente, execute `bash ca/pki.sh pedido admin`. Transfira o arquivo
+1. No cliente, rodo `bash ca/pki.sh pedido admin`. Transfiro o arquivo
    `cliente.csr.pem` indicado na saída. A chave privada cifrada
    `cliente.key.pem` fica com o cliente.
-2. Na máquina da CA, coloque a CSR recebida em
-   `$TLS_ESTADO/entradas-publicas/admin.csr.pem`, execute o comando
-   abaixo e devolva os três arquivos públicos indicados.
+2. Na máquina da CA, guardo a CSR recebida em
+   `$TLS_ESTADO/entradas-publicas/admin.csr.pem` e faço a emissão.
 
    ```bash
    bash ca/pki.sh emitir admin "$TLS_ESTADO/entradas-publicas/admin.csr.pem"
    ```
 
-   Entregue `pki/emitidos/admin.cert.pem`,
+   Devolvo `pki/emitidos/admin.cert.pem`,
    `pki/servidor/confianca-clientes.pem` e `pki/raiz.pem`.
-3. De volta ao cliente, guarde os três arquivos recebidos junto à
-   CSR. Use as mesmas cópias públicas para montar o PKCS#12 e
-   instalar a raiz no navegador de teste.
+3. De volta ao cliente, guardo os três arquivos junto à CSR. Com
+   essas cópias, monto o PKCS#12 e instalo a raiz no navegador de teste.
 
    ```bash
    pasta="$TLS_ESTADO/clientes/admin"
@@ -80,7 +78,7 @@ O arquivo `cadeia-https.pem` entrega primeiro o certificado HTTPS e depois
 a intermediária. A raiz é instalada como âncora de confiança no cliente.
 Os perfis das folhas habilitam `serverAuth` para HTTPS e `clientAuth` para mTLS.
 
-**Hipótese sugerida.** Os três SANs validam e o certificado pessoal valida
-para a finalidade de cliente.
+**Minha hipótese.** Os três nomes da ficha passam na verificação HTTPS.
+O certificado pessoal passa na verificação para uso como cliente.
 
-**Registro.** Anote os SANs, as datas e os resultados usando o [modelo](00-modelo.md).
+**Registro.** Anoto os SANs, as datas e o resultado de cada verificação. [Modelo](00-modelo.md)

@@ -1,8 +1,8 @@
 # Etapa 6 · Senhas e calibração Argon2id
 
-O cadastro gera um salt novo e salva o hash Argon2id em formato PHC.
-No login, a biblioteca lê os parâmetros e o salt do hash armazenado para
-verificar a senha candidata. Um benchmark mede esse percurso localmente.
+Quero medir o custo de verificar uma senha no cofre. O cadastro gera
+um salt novo e salva o hash Argon2id em formato PHC. No login, a
+biblioteca usa o salt e os parâmetros desse hash para verificar a senha.
 
 ```mermaid
 flowchart LR
@@ -17,39 +17,40 @@ flowchart LR
 `t` controla as iterações, `m` é memória em KiB e `p` é paralelismo.
 A ficha usa duas threads e limita a memória a 128 MiB. O calibrador sonda
 quatro valores de memória e mede pelo menos 20 verificações de cada um dos
-oito pares candidatos de memória e iterações. A seleção usa a mediana
-mais próxima de 250 ms entre eles. O tempo HTTP inclui outras etapas do
-login. Compare o benchmark e o tempo completo separadamente no caderno.
+oito pares candidatos de memória e iterações. Escolho a configuração
+com mediana mais próxima de 250 ms. No caderno, anoto o tempo do
+Argon2id e o tempo completo do login HTTP em campos separados.
 
 ```bash
 uv run --locked python -m app.calibrar
 uv run --locked python -m unittest discover -s tests -k mesma_senha -v
 ```
 
-Com o Nginx e a aplicação em execução, meça também a duração de vinte
-logins completos, incluindo a conexão TLS e a resposta HTTP.
+Com o Nginx e a aplicação rodando, meço vinte logins completos.
+Essa duração inclui a conexão TLS e a resposta HTTP.
 
 ```bash
 bash servidor/medir_login.sh
 ```
 
-O script cadastra uma conta sintética por execução. A tabela registra a
-duração total do curl em segundos. Converta para milissegundos e compare
-a mediana HTTP com a mediana da verificação Argon2id.
+O script cadastra uma conta sintética por execução e mede a duração
+total do curl em segundos. Converto os valores para milissegundos e
+comparo a mediana do login com a mediana da verificação Argon2id.
 
-Na primeira configuração, `--gravar` cria `app.env`. Para recalibrar,
-rode sem `--gravar`, atualize exclusivamente `ARGON_T`, `ARGON_M` e
-`ARGON_P` no arquivo privado e recrie o serviço com `docker compose up
--d --force-recreate app nginx`. Valores PHC antigos continuam trazendo
-seus próprios parâmetros. Use contas novas ao medir a calibração nova.
-Reinicie o laboratório apontando para o mesmo volume e preserve a chave
-mestra para abrir os arquivos já guardados.
+Na primeira configuração, uso `--gravar` para criar `app.env`.
+Quando recalibro, rodo sem essa opção e atualizo apenas `ARGON_T`,
+`ARGON_M` e `ARGON_P` no arquivo privado. Recrio os serviços com
+`docker compose up -d --force-recreate app nginx`.
 
-**Hipótese sugerida.** A combinação selecionada aproxima o tempo-alvo e
-duas contas com a mesma senha sintética têm hashes diferentes.
+Uso contas novas para medir os novos valores. Os hashes PHC antigos
+carregam seus próprios parâmetros. Preservo o volume e a chave mestra
+para abrir os arquivos já guardados.
 
-**Registro.** Use a tabela abaixo com as medições da sua máquina. Anote
-hardware e condições do teste usando o [modelo](00-modelo.md).
+**Minha hipótese.** Espero encontrar uma combinação próxima da meta.
+Duas contas com a mesma senha sintética devem ter hashes diferentes.
+
+**Registro.** Preencho a tabela com as medições da minha máquina e
+anoto o hardware e as condições do teste. [Modelo](00-modelo.md)
 
 | t | m (MiB) | p | Repetições | Mediana em ms |
 | --- | --- | --- | --- | --- |

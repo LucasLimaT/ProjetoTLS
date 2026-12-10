@@ -1,8 +1,8 @@
 # Etapa 5 · Nginx, HTTPS e mTLS
 
-O Nginx termina o TLS 1.3 e repassa as rotas do cofre ao FastAPI.
-Para atender a rota administrativa, o próprio Nginx exige resultado
-`SUCCESS` na verificação mTLS da conexão.
+Uso o Nginx para receber as conexões TLS 1.3 e encaminhar as rotas
+do cofre ao FastAPI. No `/admin`, o próprio Nginx só libera a rota
+quando a verificação mTLS retorna `SUCCESS`.
 
 ```mermaid
 flowchart TD
@@ -29,20 +29,21 @@ openssl s_client -connect 127.0.0.1:8443 -servername cofre.juridico-lima.lab \
   -verify_return_error -tls1_3 -brief </dev/null
 ```
 
-No navegador de estudo, mapeie os nomes no arquivo `hosts` da máquina.
-No Linux, adicione esta linha ao `/etc/hosts`.
+Para acessar o cofre no navegador de teste, coloco os nomes da ficha
+no arquivo `/etc/hosts` da máquina Linux.
 
 ```text
 127.0.0.1 cofre.juridico-lima.lab api.juridico-lima.lab admin.juridico-lima.lab crl.juridico-lima.lab
 ```
 
-No Firefox, abra as configurações de certificados. Importe `raiz.pem`
-em **Autoridades** e autorize a identificação de sites. Importe
-`cliente.p12` em **Seus certificados** quando for testar o mTLS. Como o
-certificado é solicitado na negociação TLS, o navegador pode oferecer a
-seleção já na página inicial. O certificado é obrigatório para a rota
-`/admin`, embora seja solicitado na conexão inteira. Para chamada por
-terminal, use a raiz explicitamente e resolva o nome só naquela chamada.
+No Firefox, importo `raiz.pem` em **Autoridades** e autorizo a
+identificação de sites. Para testar o mTLS, também importo
+`cliente.p12` em **Seus certificados**.
+
+O navegador pode oferecer a seleção do certificado já na página
+inicial, pois o pedido acontece na negociação TLS. A exigência vale
+para acessar `/admin`. No terminal, informo a raiz e o endereço do
+servidor só para aquela chamada.
 
 ```bash
 curl --noproxy '*' --cacert "$TLS_ESTADO/pki/raiz.pem" \
@@ -51,16 +52,17 @@ curl --noproxy '*' --cacert "$TLS_ESTADO/pki/raiz.pem" \
   -i https://cofre.juridico-lima.lab:8443/admin
 ```
 
-Se `testssl.sh` estiver instalado, rode a verificação local de versão e
-suítes. Confira separadamente os grupos com `servidor/verificar.sh`.
+Uso o `testssl.sh`, quando disponível, para conferir versões e suítes
+no servidor local. Para conferir os grupos, rodo `servidor/verificar.sh`.
 
 ```bash
 testssl.sh --add-ca "$TLS_ESTADO/pki/raiz.pem" --ip 127.0.0.1 \
   --protocols --cipher-per-proto https://cofre.juridico-lima.lab:8443
 ```
 
-**Hipótese sugerida.** Só os parâmetros da ficha negociam TLS. O
-`/admin` devolve 200 com um certificado válido e recusa acesso sem ele.
+**Minha hipótese.** O servidor só negocia TLS com os parâmetros da
+ficha. Espero receber 200 em `/admin` com certificado válido e
+rejeição ao tentar acessar sem o certificado.
 
-**Registro.** Guarde os trechos do handshake e a inspeção do navegador
-conforme o [modelo](00-modelo.md). [Diretivas TLS do Nginx](https://nginx.org/en/docs/http/ngx_http_ssl_module.html)
+**Registro.** Guardo os trechos do handshake e a inspeção do navegador.
+[Modelo](00-modelo.md) · [Diretivas TLS do Nginx](https://nginx.org/en/docs/http/ngx_http_ssl_module.html)

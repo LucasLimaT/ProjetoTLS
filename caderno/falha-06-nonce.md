@@ -1,8 +1,9 @@
 # Falha 6 · Nonce reutilizado em AEAD
 
-Nonce é um valor que deve ser único no contexto da chave. Em AES-GCM,
-repetir a combinação chave e nonce repete a parte do fluxo que mascara o
-texto e pode comprometer a confidencialidade e a autenticação.
+Quero entender por que cada cifragem precisa de um nonce novo para
+a mesma chave. No AES-GCM, repetir o par chave e nonce faz a máscara
+do texto se repetir e pode comprometer a confidencialidade e a
+autenticação.
 
 ```mermaid
 flowchart LR
@@ -12,22 +13,22 @@ flowchart LR
     N2["Novo nonce do envelope"] --> E
 ```
 
-**Hipótese.** Reutilizar a máscara das duas mensagens faz o XOR entre os
-cifrados cancelar a máscara e revelar uma relação entre os textos. Fixar
-só o nonce com chaves diferentes não produz a mesma condição. O risco
-também vale para o uso repetido da chave mestra.
+**Minha hipótese.** Se as duas mensagens tiverem a mesma máscara, o XOR
+entre os cifrados cancela essa máscara e revela uma relação entre os
+textos. O efeito depende de repetir o par chave e nonce, inclusive
+quando a chave usada é a chave mestra.
 
 ```text
 C₁ = P₁ ⊕ S     C₂ = P₂ ⊕ S
 C₁ ⊕ C₂ = P₁ ⊕ P₂, porque S ⊕ S = 0
 ```
 
-**Correção e reteste.** Crie uma DEK por upload e use a fonte aleatória do
-sistema para cada nonce em `app/seguranca.py`. O teste da
-[etapa 08](08-dados.md) verifica que duas cópias do mesmo arquivo geram
-cifrados e envelopes distintos, inspeciona os quatro nonces gravados e
-verifica a rejeição do conteúdo alterado.
-Resultados distintos são uma verificação funcional, sem provar por si só
-a unicidade para todos os futuros uploads.
+**Correção e reteste.** Uso uma DEK por upload e um nonce aleatório
+por cifragem em `app/seguranca.py`. Envio duas cópias do mesmo
+arquivo e confiro os quatro nonces, os cifrados e os envelopes.
+Também verifico a rejeição depois de alterar o conteúdo cifrado.
+O resultado demonstra o que ocorreu nos dois uploads testados.
+[Teste dos arquivos](08-dados.md)
 
-**Registro.** Anote o que cada nonce protege e as saídas no [modelo](00-modelo.md).
+**Registro.** Anoto o que cada nonce protege e guardo as saídas dos
+testes. [Modelo](00-modelo.md)

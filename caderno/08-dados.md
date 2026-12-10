@@ -1,8 +1,9 @@
 # Etapa 8 · Dados cifrados em repouso
 
-Cada upload tem uma chave de dados de 256 bits, chamada DEK. O AES-GCM
-cifra o arquivo e autentica seu contexto. A chave mestra cifra a DEK,
-também com AES-GCM e um nonce independente.
+Nesta etapa acompanho o arquivo do upload até o download. Cada upload
+recebe uma chave de dados de 256 bits, chamada DEK. O AES-GCM cifra o
+arquivo e autentica seu contexto. A chave mestra cifra a DEK com
+AES-GCM e um nonce independente.
 
 ```mermaid
 flowchart LR
@@ -18,8 +19,8 @@ flowchart LR
 
 O SQL busca o identificador do arquivo junto com o dono obtido da sessão.
 Os dados associados do AES-GCM também vinculam os cifrados a esse par.
-A DEK cifrada ocupa 60 bytes: 12 de nonce, 32 de dados e 16 de tag. O
-conteúdo gravado ocupa o tamanho do original mais 28 bytes. O aplicativo
+Dos 60 bytes da DEK cifrada, 12 são do nonce, 32 dos dados e 16 da tag.
+O conteúdo gravado tem 28 bytes a mais que o original. O aplicativo
 descriptografa e autentica o pacote inteiro antes de iniciar a resposta.
 Se o pacote for alterado, a API encerra a requisição com 409.
 
@@ -32,32 +33,34 @@ envia o corpo em blocos. [Documentação do proxy Nginx](https://nginx.org/en/do
 uv run --locked python -m unittest discover -s tests -k arquivo -v
 ```
 
-O teste usa um SQLite temporário. Guarda o conteúdo sintético, confere o
-download, ajusta um byte do cifrado local e mede a resposta da aplicação.
-A interface permite conferir o caso válido com um arquivo de até 1 MiB.
+Uso um teste com SQLite temporário. Ele envia conteúdo sintético,
+confere o download e então altera um byte do cifrado para verificar
+a rejeição. Também posso testar o caso válido pela interface
+com um arquivo de até 1 MiB.
 
-Com o Compose em execução, rode também o teste de passagem pelo Nginx.
-Ele envia 768 KiB em dois modos HTTP, compara cada download com o
-original e procura avisos de gravação temporária dos quatro pedidos.
+Com o Compose rodando, executo o teste pelo Nginx. Ele envia 768 KiB
+em dois modos HTTP, compara cada download com o original e checa
+se os quatro pedidos geraram avisos de gravação temporária.
 
 ```bash
 uv run --locked python tests/proxy_arquivos.py
 ```
 
-A confidencialidade em repouso depende de a chave mestra estar fora do
-armazenamento que se quer proteger. Registre essa separação na entrega.
-O teste protege o cenário em que apenas o volume de dados é copiado.
+Na entrega, registro onde ficam a chave mestra e o volume do banco.
+O teste cobre a cópia do volume de dados. A chave mestra precisa
+ficar fora do armazenamento que quero proteger.
 
 Na configuração atual, a chave mestra vem do `app.env` e entra no
 ambiente declarado no Compose. A inspeção do contêiner confirmou a
 presença da variável nos metadados do Docker. Se o banco e esses
 metadados estiverem no mesmo disco, uma cópia integral pode conter
 tanto os dados cifrados quanto a chave. Para testar a perda desse disco,
-use uma configuração em que o disco copiado contenha só os dados.
+preciso de uma configuração em que a cópia contenha só os dados.
 [Segredos no Docker Compose](https://docs.docker.com/compose/how-tos/use-secrets/)
 
-**Hipótese sugerida.** Dois uploads iguais geram cifrados distintos.
-A troca de um byte impede a entrega do arquivo e outro usuário recebe 404.
+**Minha hipótese.** Espero obter cifrados distintos ao enviar o mesmo
+arquivo duas vezes. Alterar um byte deve impedir o download. Se outra
+conta tentar acessar o arquivo, espero receber 404.
 
-**Registro.** Anote o tamanho, o código HTTP e o resultado do controle
-positivo usando o [modelo](00-modelo.md).
+**Registro.** Anoto o tamanho do arquivo e o código HTTP de cada caso,
+incluindo o download válido. [Modelo](00-modelo.md)

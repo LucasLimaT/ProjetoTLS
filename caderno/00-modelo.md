@@ -1,7 +1,7 @@
 # Modelo de entrada do caderno
 
-Use uma entrada por etapa ou falha. Preencha com os horários, comandos e
-resultados observados pela dupla e salve na pasta do caderno da entrega.
+Faço uma entrada para cada etapa ou falha. Antes do teste, anoto o que
+espero encontrar. Depois, registro os comandos e o que a dupla observou.
 
 | Campo | Registro da dupla |
 | --- | --- |
@@ -14,10 +14,10 @@ resultados observados pela dupla e salve na pasta do caderno da entrega.
 | Conclusão e motivo | |
 | Correção e reteste, quando aplicáveis | |
 
-Registre as versões das ferramentas quando elas afetarem o resultado. Oculte
-senhas, cookies de sessão, chaves e outros valores de autenticação antes de
-copiar saídas ou fazer capturas.
+Anoto as versões das ferramentas que influenciam o resultado. Antes de
+salvar uma saída ou captura, oculto senhas, cookies de sessão, chaves
+e outros dados de autenticação.
 
-Na declaração de IA, descreva as dúvidas em que consultou este material.
-Inclua os principais prompts, o que conferiu no PDF ou na documentação e
-quais diferenças ou erros encontrou ao executar no próprio ambiente.
+Na declaração de uso de IA, registro minhas dúvidas e os principais
+prompts. Também anoto o que conferi no PDF ou na documentação e as
+diferenças ou erros que encontrei ao executar no meu ambiente.

@@ -1,12 +1,11 @@
 # Falha 4 · Protocolo antigo ou suíte fraca
 
-A negociação TLS depende de versão, grupo e suíte. O perfil da ficha
-restringe as opções aceitas pelo servidor. As sondagens isolam uma
-escolha por vez para identificar a origem de uma rejeição.
+Testo versão, grupo e suíte separadamente para saber qual escolha
+levou à rejeição. A configuração do servidor segue o perfil da ficha.
 
-**Hipótese.** Nenhum cliente restrito ao TLS 1.0, 1.1 ou 1.2 negocia
-com o perfil da ficha. A suíte ChaCha20 e o grupo secp256r1 também são
-recusados no TLS 1.3 deste laboratório.
+**Minha hipótese.** Espero que o servidor recuse clientes limitados
+a TLS 1.0, 1.1 ou 1.2. No TLS 1.3, espero também a recusa de
+ChaCha20 e secp256r1, que estão fora desta ficha.
 
 | O que o cliente oferece | Resultado previsto |
 | --- | --- |
@@ -20,10 +19,11 @@ recusados no TLS 1.3 deste laboratório.
 bash servidor/verificar.sh
 ```
 
-**Correção e reteste.** Use a configuração de referência da
-[etapa 05](05-servidor.md). Compare a lista de versões e cifras do
-`testssl.sh` com a tabela e use as sondagens OpenSSL para os grupos.
-Uma evidência de recusa mostra que a conexão chegou ao servidor e
-recebeu um alerta TLS. Erro de DNS ou porta indisponível mede outra coisa.
+**Correção e reteste.** Volto à configuração da ficha. Comparo a
+saída do `testssl.sh` com a tabela e uso o OpenSSL para conferir
+os grupos. Para registrar uma recusa, procuro um alerta TLS do
+servidor. Também verifico se o endereço e a porta estão acessíveis.
+[Configuração do servidor](05-servidor.md)
 
-**Registro.** Anote versões, comandos, alertas e controles no [modelo](00-modelo.md).
+**Registro.** Anoto versões, comandos, alertas e conexões aceitas.
+[Modelo](00-modelo.md)
