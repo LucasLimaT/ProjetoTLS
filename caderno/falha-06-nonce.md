@@ -1,7 +1,7 @@
 # Falha 6 · Nonce reutilizado em AEAD
 
-O teste acompanhou os nonces usados para cifrar o conteúdo e
-proteger a DEK. No AES-GCM, repetir o par chave e nonce pode
+O experimento fixa o nonce em uma cópia de `app/seguranca.py` e cifra
+dois textos conhecidos com a mesma chave. No AES-GCM, repetir o par chave e nonce pode
 comprometer a confidencialidade e a autenticação.
 
 ```mermaid
@@ -24,4 +24,22 @@ C₁ ⊕ C₂ = P₁ ⊕ P₂, porque S ⊕ S = 0
 
 ## Registro de execução
 
-Pendente: falha ainda não executada no ambiente da equipe.
+| Campo | Registro |
+| --- | --- |
+| Falha | 6 · Nonce reutilizado no AEAD |
+| Data, hora e fuso | 11/12/2026 06:39 (UTC-04) |
+| Autor e máquina | gitvinidev · Intel Core 5 120U, Linux 7.0.0-44, Python 3.12.3, cryptography 51.0.1 |
+| Hipótese antes do teste | Com a mesma chave e o nonce fixo, o XOR dos cifrados será igual ao dos textos claros, e P2 será recuperado a partir de c1, c2 e P1, sem a chave. Com nonce aleatório, isso deixa de funcionar. |
+| Comandos executados | cópia de `app/seguranca.py` com `nonce = b"\x00" * TAMANHO_NONCE` (via `sed`) · `PYTHONPATH=".:$F" uv run --locked python "$F/xor.py" falha` · `PYTHONPATH=".:$F" uv run --locked python "$F/xor.py" correto` |
+| Textos conhecidos | P1 = `Pagar R$ 100,00 para Ana Souza` · P2 = `Senha do cofre: sintetica-4821` (30 bytes cada, sintéticos) |
+| Conclusão | Hipótese confirmada. Com chave e nonce repetidos, a sequência gerada pelo AES-GCM se cancelou no XOR, e P2 foi lido sem a chave, conhecendo apenas P1 e os dois cifrados. |
+| Correção e reteste | Correção: `app/seguranca.py` original, com `secrets.token_bytes(12)` a cada cifragem. Reteste: nonces distintos, XOR dos cifrados diferente do XOR dos textos claros e P2 não recuperado. |
+
+| Item | Nonce fixo (falha) | Nonce aleatório (reteste) |
+| --- | --- | --- |
+| Nonce 1 | `000000000000000000000000` | `6c1705825c065774e7043645` |
+| Nonce 2 | `000000000000000000000000` | `ccfd0bce43c940f88044deb8` |
+| XOR dos cifrados | `030409091300364b00525f565e550a0003081c1545350702417e5b4d4850` | `72597e35b8bc20c0904a0975f81cec690fa26f6144d148cc59b6caf077da` |
+| XOR dos textos claros | `030409091300364b00525f565e550a0003081c1545350702417e5b4d4850` | `030409091300364b00525f565e550a0003081c1545350702417e5b4d4850` |
+| São iguais? | **Sim** | Não |
+| P2 recuperado | `Senha do cofre: sintetica-4821` | Bytes sem sentido |

@@ -77,11 +77,11 @@ a correção aplicada e o reteste da configuração estável.
 | --- | --- | --- |
 | 1. Certificado expirado ou SAN incorreto | Rejeição dos dois certificados em curl, navegador e `s_client` | Executada: curl, `s_client` e Firefox com mensagens distintas; reteste OK |
 | 2. Intermediária sem as restrições | Comparação entre clientes usando uma cadeia emitida pela intermediária de teste | Executada: aceita por curl, OpenSSL padrão, Python 3.12 e Firefox; rejeitada por `-x509_strict` e Python 3.14; reteste OK |
-| 3. Cliente revogado | Acesso antes da revogação, rejeição depois e tempo transcorrido | Pendente |
-| 4. TLS antigo ou suíte fraca | Comparar resultados do `testssl.sh` antes e depois de introduzir a falha e após corrigir | Pendente |
-| 5. Hash sem salt | Comparar tentativas por segundo mediante dicionário sintético | Pendente |
-| 6. Nonce repetido | Relação entre XOR dos textos e dos cifrados sob reutilização | Pendente |
-| 7. Cookie ou token desprotegido | Visibilidade em captura controlada e aceitação ou rejeição de token alterado | Pendente |
+| 3. Cliente revogado | Acesso antes da revogação, rejeição depois e tempo transcorrido | Executada: 200 antes, 400 após o reload; 57,89 s no total e cerca de 0,6 s após o reload |
+| 4. TLS antigo ou suíte fraca | Comparar resultados do `testssl.sh` antes e depois de introduzir a falha e após corrigir | Executada: TLS 1.0, 1.1 e 1.2 com CBC aceitos durante a falha e recusados no reteste |
+| 5. Hash sem salt | Comparar tentativas por segundo mediante dicionário sintético | Executada: MD5 1,67 milhão/s, SHA-256 1,77 milhão/s e Argon2id 4,3/s |
+| 6. Nonce repetido | Relação entre XOR dos textos e dos cifrados sob reutilização | Executada: XOR dos cifrados igual ao dos textos claros e segundo texto recuperado; reteste OK |
+| 7. Cookie ou token desprotegido | Visibilidade em captura controlada e aceitação ou rejeição de token alterado | Executada: cookie visível por HTTP; token alterado aceito sem HMAC (200) e rejeitado com HMAC (401) |
 
 
 ## 4. Ensaio individual para a arguição

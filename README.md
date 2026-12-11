@@ -97,11 +97,11 @@ Cada arquivo segue o [modelo do caderno](caderno/00-modelo.md): explicação, hi
 | --- | --- | --- |
 | 1 | [Certificado expirado ou SAN errado](caderno/falha-01-certificado.md) | Executada, corrigida e retestada |
 | 2 | [Intermediária sem pathLen e keyUsage](caderno/falha-02-intermediaria.md) | Executada, corrigida e retestada |
-| 3 | [Certificado de cliente revogado](caderno/falha-03-revogacao.md) | Pendente |
-| 4 | [Versões antigas de TLS ou suítes fracas](caderno/falha-04-tls.md) | Pendente |
-| 5 | [Hashes MD5 ou SHA-256 sem sal](caderno/falha-05-hashes.md) | Pendente |
-| 6 | [Nonce reutilizado no AEAD](caderno/falha-06-nonce.md) | Pendente |
-| 7 | [Cookie ou token desprotegido](caderno/falha-07-cookie.md) | Pendente |
+| 3 | [Certificado de cliente revogado](caderno/falha-03-revogacao.md) | Executada, corrigida e retestada |
+| 4 | [Versões antigas de TLS ou suítes fracas](caderno/falha-04-tls.md) | Executada, corrigida e retestada |
+| 5 | [Hashes MD5 ou SHA-256 sem sal](caderno/falha-05-hashes.md) | Executada, corrigida e retestada |
+| 6 | [Nonce reutilizado no AEAD](caderno/falha-06-nonce.md) | Executada, corrigida e retestada |
+| 7 | [Cookie ou token desprotegido](caderno/falha-07-cookie.md) | Executada, corrigida e retestada |
 
 O [roteiro do relatório e da arguição](RELATORIO-ROTEIRO.md) reúne os itens do enunciado a conferir antes da entrega.
 
