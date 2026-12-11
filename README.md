@@ -103,6 +103,5 @@ Cada arquivo segue o [modelo do caderno](caderno/00-modelo.md): explicação, hi
 | 6 | [Nonce reutilizado no AEAD](caderno/falha-06-nonce.md) | Executada, corrigida e retestada |
 | 7 | [Cookie ou token desprotegido](caderno/falha-07-cookie.md) | Executada, corrigida e retestada |
 
-O [roteiro do relatório e da arguição](RELATORIO-ROTEIRO.md) reúne os itens do enunciado a conferir antes da entrega.
 
 Enunciado fornecido pela disciplina em `Projeto_Servidor_Web_Seguro.pdf`.
