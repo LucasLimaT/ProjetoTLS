@@ -43,3 +43,17 @@ C₁ ⊕ C₂ = P₁ ⊕ P₂, porque S ⊕ S = 0
 | XOR dos textos claros | `030409091300364b00525f565e550a0003081c1545350702417e5b4d4850` | `030409091300364b00525f565e550a0003081c1545350702417e5b4d4850` |
 | São iguais? | **Sim** | Não |
 | P2 recuperado | `Senha do cofre: sintetica-4821` | Bytes sem sentido |
+
+### Lucas Taveira de Lima
+
+| Campo | Registro |
+| --- | --- |
+| Falha | 6 · Nonce reutilizado em AEAD (verificação de integridade) |
+| Data, hora e fuso | 10/12/2026 (UTC-04:00, horário de execução não anotado). |
+| Autor e máquina | Lucas Taveira de Lima · Intel Core i5-7200U, Linux 7.3.4-1-cachyos, Python 3.14.10. |
+| Hipótese antes do teste | Dois uploads do mesmo arquivo devem usar nonces distintos. A adulteração dos bytes cifrados deve impedir o download. |
+| Comandos executados | `uv run --locked python -m unittest discover -s tests -k arquivo_cifrado -v`. |
+| Saída sanitizada | `test_arquivo_cifrado_rejeita_adulteracao` → `ok`. `Ran 1 test in 0.649s`. |
+| Conclusão | O teste confirmou nonces distintos e recusa do download após a adulteração do cifrado. |
+| Correção e reteste | Não se aplica. A rodada registrada verificou o comportamento protegido. |
+| Evidências | [Print do teste](img/falha06-lucas-integridade.png). |

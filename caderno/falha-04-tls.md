@@ -40,3 +40,17 @@ Alteração injetada:
 | TLS 1.1 | not offered | **offered (deprecated)** · AES-256-CBC-SHA e AES-128-CBC-SHA | not offered |
 | TLS 1.2 | not offered | **offered (OK)** · AES-256-CBC-SHA, AES-128-CBC-SHA256 e AES-128-CBC-SHA | not offered |
 | TLS 1.3 | offered (OK) · suítes da ficha | offered (OK) · suítes da ficha | offered (OK) · suítes da ficha |
+
+### Lucas Taveira de Lima
+
+| Campo | Registro |
+| --- | --- |
+| Falha | 4 · Versões antigas de TLS ou suítes fracas (verificação da configuração protegida) |
+| Data, hora e fuso | 10/12/2026 (UTC-04:00, horário de execução não anotado). |
+| Autor e máquina | Lucas Taveira de Lima · Intel Core i5-7200U, Linux 7.3.4-1-cachyos, OpenSSL 4.1.0; Nginx no Compose. |
+| Hipótese antes do teste | O servidor deve aceitar os parâmetros TLS 1.3 da ficha e recusar as versões anteriores. |
+| Comandos executados | `bash servidor/verificar.sh`. |
+| Saída sanitizada | Aceitos TLS 1.3 com X25519 + AES-128-GCM e secp384r1 + AES-256-GCM. Recusados TLS 1.0, 1.1 e 1.2, `secp256r1` e ChaCha20-Poly1305. HSTS, CRL e recusa de `/admin` sem certificado também foram conferidos. |
+| Conclusão | A configuração protegida aceitou os perfis previstos na ficha e recusou as versões antigas sondadas. |
+| Correção e reteste | Não se aplica. A rodada registrada verificou a configuração protegida. |
+| Evidências | [Print do verificador](img/falha04-lucas-tls-protegido.png). |

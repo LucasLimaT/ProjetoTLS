@@ -47,12 +47,21 @@ pedido de certificado ocorre durante a negociação TLS. A exigência
 vale para o acesso a `/admin`.
 
 No terminal, o curl recebeu a raiz e o endereço local explicitamente.
+Com curl 8.3 ou posterior, `--variable` lê a senha de exportação pela
+entrada padrão e `--expand-pass` a fornece ao carregar o `.p12`.
 
 ```bash
-curl --noproxy '*' --cacert "$TLS_ESTADO/pki/raiz.pem" \
-  --resolve cofre.juridico-lima.lab:8443:127.0.0.1 \
-  --cert-type P12 --cert "$TLS_ESTADO/clientes/admin/cliente.p12" \
-  -i https://cofre.juridico-lima.lab:8443/admin
+(
+  printf 'Senha de exportação do .p12: ' >&2
+  IFS= read -rs senha_p12 || exit
+  printf '\n' >&2
+  printf '%s' "$senha_p12" | curl --noproxy '*' \
+    --cacert "$TLS_ESTADO/pki/raiz.pem" \
+    --resolve cofre.juridico-lima.lab:8443:127.0.0.1 \
+    --cert-type P12 --cert "$TLS_ESTADO/clientes/admin/cliente.p12" \
+    --variable 'senha@-' --expand-pass '{{senha}}' \
+    -i https://cofre.juridico-lima.lab:8443/admin
+)
 ```
 
 O `testssl.sh` conferiu as versões e suítes. Os grupos foram
@@ -76,3 +85,17 @@ testssl.sh --add-ca "$TLS_ESTADO/pki/raiz.pem" --ip 127.0.0.1 \
 | Conclusão | Hipótese confirmada. O servidor só oferece o que a Ficha 02 permite (testssl.sh sem desvios): TLS 1.3, as duas suítes AES-GCM e os grupos X25519/secp384r1; qualquer outra versão, grupo ou suíte recebe alerta. HSTS está ativo e o `/admin` só responde com certificado de cliente válido pela cadeia e pela CRL. |
 | Navegador | Raiz importada em Autoridades e `cliente.p12` em Seus certificados no Firefox, sem desativar verificações. Página inicial com cadeado "Conexão segura" e `/admin` exibindo `Área administrativa autorizada por mTLS.` (17:25). Prints: [cadeado](img/05-gitvinidev-cadeado.png) · [/admin](img/05-gitvinidev-admin.png) · [/admin com cadeado](img/05-gitvinidev-admin-cadeado.png) |
 | Correção e reteste | O 1º `docker compose up` falhou com `required variable TLS_ESTADO is missing a value` (terminal novo, sem o `export`); após `export TLS_ESTADO=...` subiu normalmente. |
+
+### Lucas Taveira de Lima
+
+| Campo | Registro |
+| --- | --- |
+| Etapa | 5 · Nginx, HTTPS e mTLS |
+| Data, hora e fuso | 09/12/2026 14:39 (UTC-04) |
+| Autor e máquina | Lucas Taveira de Lima · Linux 7.3.4-1-cachyos, Intel Core i5-7200U, OpenSSL 4.1.0, Docker Compose 5.8.0 |
+| Hipótese antes do teste | O Nginx deve aceitar os parâmetros TLS 1.3 da Ficha 02, enviar HSTS e devolver `403` em `/admin` sem certificado de cliente. |
+| Comandos executados | `docker compose up -d --build` · `docker compose ps` · `docker compose exec nginx nginx -t` · `bash servidor/verificar.sh` · comando de mTLS acima com `--cert "$TLS_ESTADO/clientes/lucas/cliente.p12"` |
+| Saída sanitizada | `app` e `nginx` ficaram `Up`, com as portas `8443` e `8080` publicadas em `127.0.0.1`. O `nginx -t` retornou `syntax is ok` e `test is successful`. O verificador aceitou TLS 1.3 com X25519 + AES-128-GCM e secp384r1 + AES-256-GCM. Recusou TLS 1.0, 1.1 e 1.2, secp256r1 e ChaCha20-Poly1305. Resultado do script: `verify OK` e `HSTS, /admin sem certificado e assinatura da CRL conferidos.` Com o `.p12`, o Nginx 1.30.8 respondeu `HTTP/1.1 200 OK`, enviou `Strict-Transport-Security: max-age=31536000` e exibiu `Área administrativa autorizada por mTLS.` O cabeçalho `Date` registrou `Fri, 09 Dec 2026 14:40:16 GMT`. |
+| Conclusão | O servidor passou nas verificações TLS do roteiro. O `/admin` retornou `403` sem certificado de cliente e `200` quando apresentei o meu certificado. |
+| Navegador | No Firefox, o [cofre abriu por HTTPS](img/05-lucas-https.png) e o [`/admin` abriu com o certificado de cliente](img/05-lucas-admin.png). O menu mostrou **Conexão segura** na [página inicial](img/05-lucas-cadeado.png) e na [área administrativa](img/05-lucas-admin-cadeado.png). |
+| Correção e reteste | O Docker informou que o Buildx estava ausente e usou o construtor clássico. A construção terminou na mesma tentativa. No primeiro teste de mTLS, o `curl` retornou `curl: (58)` e `mac verify failure` ao abrir o `.p12`. No reteste, forneci a senha de exportação pela entrada padrão e recebi `200 OK`. |

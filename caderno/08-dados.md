@@ -39,9 +39,11 @@ O teste usa um SQLite temporário. Guarda o conteúdo sintético, confere o
 download, ajusta um byte do cifrado local e mede a resposta da aplicação.
 A interface permite conferir o caso válido com um arquivo de até 1 MiB.
 
-O teste de transferência exige o Compose em execução. O script
-envia 768 KiB em dois modos HTTP, compara cada download com o
-original e procura avisos de gravação temporária nos quatro pedidos.
+O teste de transferência exige o Compose em execução. Depois de subir
+o Compose, confira em `docker compose logs app` que apareceu a mensagem
+`Uvicorn running on http://0.0.0.0:8000`. O script envia 768 KiB em dois
+modos HTTP, compara cada download com o original e procura avisos de
+gravação temporária nos quatro pedidos.
 
 ```bash
 uv run --locked python tests/proxy_arquivos.py
@@ -71,3 +73,18 @@ use uma configuração em que o disco copiado contenha só os dados.
 | Saída sanitizada | `ID1=86b948a34cdf4fb79ed10f0ee48e7fbd`, `ID2=1c16f49dc3d044bb9ecf8e3db69e065f`. Banco: ambos `conteudo 83 bytes \| dek 60 bytes`; nonces conteúdo `e181cb1490a9c3fca33ebc07` (ID1) e `c83ebbafed28b0ab09f187da` (ID2); nonces DEK `f5cca5cb6e23803e3b4d9f79` e `e49e86359bb79805c3451801`; início dos cifrados `7de92ed17b24dbde...` e `8f50a7ba8bbd4277...`; `texto SEGREDO visível no banco? False` nos dois. Download ID1: `HTTP 200`, `IDÊNTICO ao original`. Adulteração: `byte 20 antes: 0x21`, `depois: 0x20` → `{"detail":"O arquivo falhou na verificação de integridade."} HTTP 409`. ID2 (não alterado): conteúdo original, `HTTP 200`. `usuario-bia` em ID2: `{"detail":"Arquivo indisponível."} HTTP 404`. `COFRE_CHAVE`: 1 linha no `app.env` (valor não registrado); no repositório, só `app/calibrar.py`, que contém o código gerador `COFRE_CHAVE={secrets.token_hex(32)}`, não um valor. `/dados` com `drwx------ 10001 10001` contendo apenas `cofre.sqlite3`. Testes: `test_arquivo_cifrado_rejeita_adulteracao`, `test_outro_usuario_nao_acessa_arquivo` → `OK`. |
 | Conclusão | Hipótese confirmada. O mesmo arquivo enviado duas vezes gerou 4 nonces distintos e cifrados diferentes (DEK nova por upload). Em disco o conteúdo é ilegível e mede 55 + 28 = 83 bytes; a DEK cifrada mede 12 + 32 + 16 = 60 bytes. A alteração de 1 bit invalidou a tag GCM e nenhum byte foi entregue (409); os dados associados `dono/id` e a consulta por dono impediram o acesso da bia (404). A chave mestra fica no `app.env`, fora do Git e fora do volume `/dados`. Limitação: ela entra no contêiner como variável de ambiente, logo uma cópia do disco que contenha banco e metadados do Docker exporia ambos. |
 | Correção e reteste | Não se aplica. |
+
+### Lucas Taveira de Lima
+
+| Campo | Registro |
+| --- | --- |
+| Etapa | 8 · Dados cifrados em repouso |
+| Data, hora e fuso | `2026-12-09` 14:59 (UTC-04:00), na rodada registrada na [Etapa 6](06-login.md#lucas-taveira-de-lima). |
+| Autor e máquina | Lucas Taveira de Lima · Intel Core i5-7200U, Linux 7.3.4-1-cachyos, Python 3.14.10 |
+| Hipótese antes do teste | Dois uploads iguais devem usar nonces distintos. O download válido deve devolver os bytes originais. Um arquivo adulterado deve receber `409` e uma conta diferente deve receber `404`. |
+| Comandos executados | `uv run --locked python -m unittest discover -s tests -v` · `uv run --locked python tests/proxy_arquivos.py` (reteste assistido) · upload sintético no Firefox. |
+| Saída sanitizada | `test_arquivo_cifrado_rejeita_adulteracao` e `test_outro_usuario_nao_acessa_arquivo` passaram. |
+| Conclusão | Com SQLite temporário, dois uploads iguais geraram quatro nonces distintos entre conteúdo e DEKs. O conteúdo original ficou ausente do campo cifrado e o download válido retornou os bytes originais. O arquivo adulterado recebeu `409`, sem devolver o conteúdo, e a segunda conta recebeu `404`. |
+| Evidência no Compose | Com o servidor pronto, `uv run --locked python tests/proxy_arquivos.py` confirmou que os downloads vieram iguais aos uploads, tanto em tamanho fixo quanto em blocos (786.432 bytes por transferência). Os quatro pedidos apareceram nos logs sem aviso de gravação temporária. |
+| Correção e reteste | O primeiro cadastro retornou `502` às `14:59:01 UTC`. O Nginx registrou `Connection refused` ao tentar conectar ao FastAPI. O Uvicorn passou a aceitar conexões às `14:59:04 UTC`. O teste foi repetido depois da inicialização e passou. |
+| Navegador | Depois do [envio do arquivo de teste no Firefox](img/08-lucas-upload.png), a página confirmou que o arquivo foi armazenado e mostrou o link para baixar. |

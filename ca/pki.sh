@@ -72,7 +72,7 @@ publicar_crl() {
     mv -f -- "$PKI/intermediaria/lista.tmp" "$PKI/intermediaria/lista.pem"
 }
 
-inicializar() {
+inicializar() (
     if [[ -e "$PKI" ]]; then
         echo "Já existe uma PKI. Preserve a cadeia e use outro TLS_ESTADO para um novo laboratório." >&2
         exit 1
@@ -106,15 +106,24 @@ inicializar() {
     chave_rsa 2048 "$PKI/servidor/https.key.pem"
     openssl req -new -sha256 -config "$config" -reqexts pedido_servidor \
         -key "$PKI/servidor/https.key.pem" -subj '/CN=cofre.juridico-lima.lab' -out "$PKI/https.csr.pem"
+
+    mkdir -p -- "$base_ca/certificados"
+    publicacao=$(mktemp -d "$base_ca/certificados/https.XXXXXX")
+    cadeia="$publicacao/cadeia-https.pem"
+    trap 'rm -f -- "$cadeia"; rmdir -- "$publicacao"' EXIT         # Limpa só a publicação desta tentativa.
     openssl_ca -name intermediaria -extensions extensoes_servidor -days "$(dias_de_calendario '1 year')" \
-        -in "$PKI/https.csr.pem" -out "$PKI/https.cert.pem"
+        -in "$PKI/https.csr.pem" -out "$cadeia"
     cp "$PKI/raiz/ca.cert.pem" "$PKI/raiz.pem"
     cp "$PKI/intermediaria/ca.cert.pem" "$PKI/intermediaria.pem"
-    cat "$PKI/https.cert.pem" "$PKI/intermediaria.pem" > "$PKI/servidor/cadeia-https.pem"
+    cat "$PKI/intermediaria.pem" >> "$cadeia"
+    ln -s -- "$cadeia" "$PKI/https.cert.pem"
+    ln -s -- "$cadeia" "$PKI/servidor/cadeia-https.pem"
     cat "$PKI/intermediaria.pem" "$PKI/raiz.pem" > "$PKI/servidor/confianca-clientes.pem"
     publicar_crl
     mv -T -- "$PKI" "$estado/pki"
-}
+    trap - EXIT
+    printf 'Certificado HTTPS e intermediária: %s\n' "$cadeia"
+)
 
 pedido_cliente() {
     local nome=$1 cliente="$estado/clientes/$1"

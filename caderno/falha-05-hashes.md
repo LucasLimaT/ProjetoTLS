@@ -47,3 +47,17 @@ por conta. O caio não foi achado porque sua senha está na posição 765.432,
 fora desse trecho. O tempo do dicionário completo é uma estimativa de pior
 caso pela taxa medida. Ferramentas de ataque em GPU seriam muito mais rápidas
 que este script em Python, sobretudo contra MD5 e SHA-256.
+
+### Lucas Taveira de Lima
+
+| Campo | Registro |
+| --- | --- |
+| Falha | 5 · Hash rápido e sem salt (verificação do Argon2id) |
+| Data, hora e fuso | 10/12/2026 (UTC-04:00, horário de execução não anotado). |
+| Autor e máquina | Lucas Taveira de Lima · Intel Core i5-7200U, Linux 7.3.4-1-cachyos, Python 3.14.10. |
+| Hipótese antes do teste | Duas contas com a mesma senha sintética devem gerar hashes Argon2id diferentes. |
+| Comandos executados | `uv run --locked python -m unittest discover -s tests -k mesma_senha -v`. |
+| Saída sanitizada | `test_mesma_senha_produz_hashes_argon2id_distintos` → `ok`. `Ran 1 test in 0.823s`. |
+| Conclusão | O cadastro gerou hashes distintos para as duas contas de teste. |
+| Correção e reteste | Não se aplica. A rodada registrada verificou o armazenamento com Argon2id. |
+| Evidências | [Print do teste](img/falha05-lucas-argon2id.png). |

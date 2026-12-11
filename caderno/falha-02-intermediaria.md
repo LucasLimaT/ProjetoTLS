@@ -56,3 +56,17 @@ openssl verify -x509_strict -CAfile "$TLS_ESTADO/pki/raiz.pem" \
 | --- | --- |
 | Conclusão | Hipótese confirmada: clientes diferentes validam de formas diferentes. curl, OpenSSL padrão, Python 3.12 e Firefox aceitaram uma CA que a RFC 5280 considera malformada; `-x509_strict` e Python 3.14 (estrito por padrão desde 3.13) rejeitaram. O modo estrito apontou dois defeitos: keyUsage ausente (92) e basicConstraints não crítico (89), que o perfil `livre.cnf` também omitiu. A falta de pathLen na intermediária foi contida pelo `pathlen:1` da raiz (defesa em profundidade): a sub-CA criada pela livre foi recusada até pelo OpenSSL padrão. |
 | Correção e reteste | Correção: `cp falha2/cadeia-boa.pem "$PKI/servidor/cadeia-https.pem"` e `nginx -s reload`. Reteste: `s_client -x509_strict` → `Verification: OK`; Python 3.12 e Python 3.14 → `ACEITOU: TLSv1.3`; Firefox: "Verificado por Intermediaria Juridico Lima Ficha 02" ([print](img/falha02-gitvinidev-reteste.png)). |
+
+### Lucas Taveira de Lima
+
+| Campo | Registro |
+| --- | --- |
+| Falha | 2 · Restrições da intermediária (verificação da cadeia válida) |
+| Data, hora e fuso | 09/12/2026 15:30 (UTC-04:00). |
+| Autor e máquina | Lucas Taveira de Lima · Intel Core i5-7200U, Linux 7.3.4-1-cachyos, OpenSSL 4.1.0. |
+| Hipótese antes do teste | A cadeia da Ficha 02 deve passar no modo estrito e a intermediária deve exibir as restrições de CA. |
+| Comandos executados | `openssl verify -x509_strict -purpose sslserver` com a raiz e a intermediária da ficha · `openssl x509 -noout -ext basicConstraints,keyUsage` para a intermediária. |
+| Saída sanitizada | O OpenSSL aceitou a cadeia no modo estrito e exibiu as restrições da intermediária. |
+| Conclusão | A cadeia válida passou na verificação. Esta rodada registra a configuração protegida. |
+| Correção e reteste | Não se aplica à verificação da cadeia válida. |
+| Evidências | [Print do OpenSSL](img/falha02-lucas-cadeia-valida.png). |

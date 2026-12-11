@@ -65,3 +65,17 @@ Faça login no cofre com uma conta sintética e encerre a captura.
 Use o filtro de exibição `tls && tcp.port == 8443` para identificar
 o handshake e os registros protegidos. Confira os atributos do cookie
 no painel de armazenamento do navegador, com o valor oculto.
+
+### Lucas Taveira de Lima
+
+| Campo | Registro |
+| --- | --- |
+| Falha | 7 · Cookie ou token desprotegido (verificação da sessão protegida) |
+| Data, hora e fuso | 10/12/2026 (UTC-04:00, horário de execução não anotado). |
+| Autor e máquina | Lucas Taveira de Lima · Intel Core i5-7200U, Linux 7.3.4-1-cachyos, Firefox, OpenSSL 4.1.0. |
+| Hipótese antes do teste | A conexão deve usar TLS 1.3 e o JavaScript da página não deve ler o cookie de sessão. |
+| Comandos executados | Consulta HTTPS com `openssl s_client -brief -tls1_3` · login no Firefox · F12 → Armazenamento → Cookies · `document.cookie` no Console. |
+| Saída sanitizada | OpenSSL: `TLSv1.3` e `Verification: OK`. No Firefox, `__Host-sessao` mostrou `HttpOnly=true`, `Secure=true` e `SameSite=Strict`, com o valor oculto. `document.cookie` retornou `""`. |
+| Conclusão | O transporte usou TLS 1.3 e o cookie ficou protegido contra leitura pelo JavaScript da página. |
+| Correção e reteste | Não se aplica. A rodada registrada verificou a sessão protegida. |
+| Evidências | [Print do TLS](img/falha07-lucas-tls-protegido.png) · [prints da sessão](07-sessao.md#lucas-taveira-de-lima). |

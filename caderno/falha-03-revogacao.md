@@ -46,3 +46,17 @@ docker compose exec nginx nginx -s reload
 O tempo total entre revogar e rejeitar foi de **57,89 s**, dos quais 43,37 s
 foram a espera manual entre T1 e T2 (15 s propositais e o restante até
 executar o comando). A precisão é limitada pelo intervalo de ~0,5 s do monitor.
+
+### Lucas Taveira de Lima
+
+| Campo | Registro |
+| --- | --- |
+| Falha | 3 · Certificado de cliente revogado |
+| Data, hora e fuso | 10/12/2026 às 13:00:39 (UTC-04:00, horário de revogação registrado na CRL). |
+| Autor e máquina | Lucas Taveira de Lima · Intel Core i5-7200U, Linux 7.3.4-1-cachyos, OpenSSL 4.1.0, Nginx 1.30.8. |
+| Hipótese antes do teste | Depois da revogação e da atualização da CRL, o descartável deve ser recusado em `/admin` e o certificado `lucas` deve continuar aceito. |
+| Comandos executados | `bash ca/pki.sh pedido descartavel-lucas` · emissão e exportação do PKCS#12 · `bash ca/pki.sh revogar descartavel-lucas` · consulta da CRL com `openssl crl -noout -text` · `curl` por HTTPS com os certificados descartável e de controle. |
+| Saída sanitizada | A CRL registrou `serial=1002` às `17:00:39 UTC`. `CN=descartavel-lucas`: `400 The SSL certificate error`. Controle `CN=lucas`, serial `1001`: `HTTP 200` com acesso autorizado por mTLS. |
+| Conclusão | O Nginx recusou o descartável revogado. O certificado de controle permaneceu válido. O print do acesso inicial mostra `HTTP 200`, mas o recorte omite a identificação do certificado. O intervalo até a recusa não foi cronometrado nesta rodada. |
+| Correção e reteste | A recusa do descartável e o acesso com o certificado de controle foram conferidos após a revogação. |
+| Evidências | [Acesso autorizado](img/falha03-lucas-acesso-autorizado.png) · [descartável recusado](img/falha03-lucas-revogado.png) · [controle](img/falha03-lucas-controle.png). |

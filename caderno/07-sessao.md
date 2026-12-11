@@ -49,3 +49,17 @@ uv run --locked python -m unittest discover -s tests -k cookie -v
 | Navegador | Firefox (F12 → Armazenamento → Cookies): `__Host-sessao`, Domain `cofre.juridico-lima.lab`, Path `/`, expiração em 10/12/2026, HttpOnly `true`, Secure `true`, SameSite `Strict` ([print](img/07-gitvinidev-cookie.png)). Console: `document.cookie` → `""` ([print](img/07-gitvinidev-document-cookie.png)). |
 | Conclusão | Hipótese confirmada. O token é legível, mas o HMAC-SHA-256 com a chave secreta do ambiente impede alterá-lo: mudar o usuário ou 1 caractere da assinatura gera 401, e a comparação usa `hmac.compare_digest` (tempo constante). O cookie expira em 15 min (900 s, `exp` = emissão + 900) e tem Secure, HttpOnly e SameSite=Strict; o HttpOnly foi confirmado pelo `document.cookie` vazio. Token vencido rejeitado no teste automatizado. |
 | Correção e reteste | Não se aplica. |
+
+### Lucas Taveira de Lima
+
+| Campo | Registro |
+| --- | --- |
+| Etapa | 7 · Cookie de sessão e HMAC |
+| Data, hora e fuso | `2026-12-09` (UTC-04:00), na rodada registrada na [Etapa 6](06-login.md#lucas-taveira-de-lima). |
+| Autor e máquina | Lucas Taveira de Lima · Intel Core i5-7200U, Linux 7.3.4-1-cachyos, Python 3.14.10 |
+| Hipótese antes do teste | A sessão deve ter atributos de proteção no cookie. Assinatura alterada ou expiração devem resultar em `401`. |
+| Comandos executados | `uv run --locked python -m unittest discover -s tests -v` |
+| Saída sanitizada | `test_cookie_tem_atributos_de_protecao`, `test_cookie_secure_nao_e_enviado_por_http`, `test_sessao_rejeita_assinatura_alterada` e `test_sessao_rejeita_token_vencido` passaram. |
+| Conclusão | O cliente de teste recebeu `__Host-sessao` com `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/` e `Max-Age=900`. O cookie ficou retido no teste por HTTP, e a API retornou `401` para assinatura alterada ou sessão vencida. |
+| Navegador | Firefox (F12 → Armazenamento → Cookies): `__Host-sessao`, `Path=/`, `HttpOnly=true`, `Secure=true`, `SameSite=Strict` ([print](img/07-lucas-cookie-firefox.png)). Console: `document.cookie` → `""` ([print](img/07-lucas-console-firefox.png)). |
+| Correção e reteste | O cookie apareceu no painel depois de fazer login pelo formulário Conta. |

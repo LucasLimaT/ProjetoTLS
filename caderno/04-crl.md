@@ -45,3 +45,16 @@ docker compose exec nginx nginx -s reload
 | Correção e reteste | Não se aplica. (Um `curl` digitado sem URL gerou `no URL specified`; repetido com a URL.) |
 
 **Intervalo de atualização (para o relatório).** A CRL da intermediária vale 24 h (`default_crl_days = 1`): um cliente que guardou uma lista antiga aceita um certificado revogado por no máximo um dia, e um certificado de administrador desligado ou com chave vazada perde validade rapidamente. O custo é regenerar a lista diariamente (`bash ca/pki.sh atualizar-crl`) e logo após cada revogação; se a lista expirar, o Nginx passa a recusar todos os clientes mTLS. A CRL da raiz vale 365 dias porque a raiz fica offline e só revogaria a intermediária, evento raro.
+
+### Lucas Taveira de Lima
+
+| Campo | Registro |
+| --- | --- |
+| Etapa | 4 · CRL e revogação |
+| Data, hora e fuso | 09/12/2026 10:39 (UTC-04). Revogação na PKI de teste assistida em `12-11-09T10:44:56-04:00`. |
+| Autor e máquina | Lucas Taveira de Lima · Intel Core i5-7200U, Linux 7.3.4-1-cachyos, OpenSSL 4.1.0. Conferência dos certificados públicos e da CRL da minha instalação. Ensaio de revogação em uma PKI descartável, com execução assistida por Codex. |
+| Hipótese antes do teste | A CRL baixada por HTTP terá a assinatura da intermediária. O certificado descartável passará antes da revogação e será recusado depois, enquanto o certificado de controle continuará válido. |
+| Comandos executados | `bash ca/pki.sh iniciar` em diretório temporário · `bash ca/pki.sh pedido` e `emitir` para `crl-teste` e `crl-controle` · `openssl verify -x509_strict -purpose sslclient -crl_check -CAfile raiz.pem -untrusted intermediaria.pem -CRLfile intermediaria/lista.pem` para os certificados de teste · `bash ca/pki.sh revogar crl-teste` · `openssl crl -inform DER -noout -text` para conferir o serial · GET `/intermediaria.crl` servido por `http.server` no loopback · `openssl crl -inform DER -CAfile intermediaria.pem -verify -noout -crlnumber` sobre os bytes baixados. |
+| Saída sanitizada | Os certificados do servidor e de Lucas apontaram para `http://crl.juridico-lima.lab:8080/intermediaria.crl`. A CRL da instalação de Lucas retornou `verify OK` e tinha intervalo de 24 h. No teste descartável, `crl-teste.cert.pem: OK` antes da revogação e `error 23 at 0 depth lookup: certificate revoked` depois. `crl-controle.cert.pem: OK`. A lista passou de `0x1000` para `0x1001`, incluiu o serial `1001` e foi baixada com `HTTP 200` e `verify OK`. |
+| Conclusão | A hipótese se confirmou. A lista assinada rejeitou o certificado revogado e aceitou o certificado de controle. A CRL da intermediária vale 24 h e deve ser publicada novamente após cada revogação. A revogação do meu certificado descartável no Nginx ficou na [Falha 3](falha-03-revogacao.md#lucas-taveira-de-lima). |
+| Correção e reteste | Não se aplica. A comparação antes e depois foi parte do teste de revogação. |

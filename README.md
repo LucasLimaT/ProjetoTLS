@@ -51,6 +51,13 @@ Requisitos no Linux: Bash, GNU coreutils, OpenSSL 3 ou posterior, curl, uv com P
    uv run --locked python -m app.calibrar --gravar
    ```
 
+   A emissão grava a cadeia pública servida pelo Nginx em
+   `ca/certificados/https.*/cadeia-https.pem` e imprime o caminho exato.
+   Use `realpath "$TLS_ESTADO/pki/servidor/cadeia-https.pem"` para
+   localizar o arquivo da sua PKI. A chave HTTPS fica em `TLS_ESTADO`.
+   Para ler uma alteração no arquivo durante o ensaio, recrie o Nginx
+   com `docker compose up -d --force-recreate nginx`.
+
 3. Suba o servidor e execute as verificações.
 
    ```bash

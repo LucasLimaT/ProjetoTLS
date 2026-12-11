@@ -94,3 +94,27 @@ Seleção desta rodada: `t=4, m=128 MiB`, 231,34 ms. As combinações repetidas 
 | Saída sanitizada | `ARGON_T=6`, `ARGON_M=98304`, `ARGON_P=2`. Cadastros `HTTP 201` ×2. Hashes: `usuario-ana $argon2id$v=19$m=98304,t=6,p=2$QenqaltiSqqQzRFwE7/G2w$EgNubd71...` e `usuario-bia $argon2id$v=19$m=98304,t=6,p=2$ltvYelv/cN6ZroTue3NHXg$LNyURo+9...` (senha sintética). Login correto `HTTP 200 em 0.218140s`; senha errada `HTTP 401 em 0.220026s`. 20 logins: mediana 219,37 ms. |
 | Conclusão | Parcialmente confirmada. Mesma senha → salts e hashes diferentes, com tipo, versão e parâmetros (`m=98304,t=6,p=2`) gravados no formato PHC. 64 → 128 MiB com t próximo aumenta o tempo, mas t pesa mais que m nesta CPU (32 MiB precisou de t=13). Senha errada leva o mesmo tempo que a certa. Ao contrário da hipótese, o login HTTPS (219 ms) ficou **abaixo** da mediana do benchmark no host (253 ms): a aplicação roda no contêiner com outro Python/compilação da biblioteca, e a CPU híbrida varia entre núcleos; o login ficou ~12 % abaixo da meta de 250 ms. |
 | Correção e reteste | Previsão antes de medir: com ~37 ms por iteração no contêiner (219 ÷ 6), `t=7` daria ≈ 255 ms. Correção: `sed -i 's/^ARGON_T=6$/ARGON_T=7/' "$TLS_ESTADO/app.env"` → `ARGON_T=7`, `ARGON_M=98304`, `ARGON_P=2`; `docker compose up -d --force-recreate app nginx`. Reteste `bash servidor/medir_login.sh` (20 logins, conta nova com t=7): mediana **252.65 ms**, mínimo 244.28 ms, máximo 264.40 ms. Previsão confirmada (erro < 2 %) e meta de ~250 ms atingida. Parâmetros finais: **t=7, m=96 MiB (98304 KiB), p=2**. |
+
+### Lucas Taveira de Lima
+
+| Campo | Registro |
+| --- | --- |
+| Etapa | 6 · Login com Argon2id |
+| Data, hora e fuso | 09/12/2026 15:00 (UTC-04) |
+| Autor e máquina | Lucas Taveira de Lima · Intel Core i5-7200U a 2,50 GHz, 4 CPUs lógicas, Linux 7.3.4-1-cachyos, Python 3.14.10 |
+| Hipótese antes do teste | Sem anotação prévia. A meta da Ficha 02 é cerca de 250 ms, com até 128 MiB e `p=2`. |
+| Comandos executados | `uv run --locked python -m app.calibrar --gravar` · `bash servidor/medir_login.sh > "$TLS_ESTADO/login.csv"` · `cat "$TLS_ESTADO/login.csv"` · `uv run --locked python -m unittest discover -s tests -v` · `docker compose down` |
+| Saída sanitizada | O calibrador selecionou `t=2, m=32 MiB, p=2`, com mediana de 228,51 ms. `app.env` gravado em `2026-12-09T10:08:01-04:00`. Login HTTPS (20 rodadas): mediana 180,29 ms, mínimo 149,87 ms e máximo 439,08 ms. `login.csv` concluído em `2026-12-09T10:50:24-04:00`. A suíte passou nos 8 testes em 4,097 s, com aviso de depreciação do `httpx` no `TestClient`. O Compose removeu os dois contêineres e a rede. |
+| Conclusão | Das oito combinações medidas no host, a escolhida ficou mais perto da meta de 250 ms. O login HTTPS teve mediana de 180,29 ms, 48,22 ms abaixo da calibração. O benchmark mediu Argon2id no host. A medição de login incluiu TLS e a resposta da aplicação no contêiner. |
+| Correção e reteste | Não houve ajuste após a calibração. |
+
+| t | m (MiB) | p | Rodadas | Mediana (ms) |
+| --- | --- | --- | --- | --- |
+| 1 | 32 | 2 | 20 | 126,55 |
+| **2** | **32** | **2** | **20** | **228,51** |
+| 1 | 64 | 2 | 20 | 302,68 |
+| 2 | 64 | 2 | 20 | 443,10 |
+| 1 | 96 | 2 | 20 | 432,39 |
+| 2 | 96 | 2 | 20 | 715,22 |
+| 1 | 128 | 2 | 20 | 542,92 |
+| 2 | 128 | 2 | 20 | 824,68 |
